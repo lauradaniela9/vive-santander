@@ -1,0 +1,30 @@
+export const MUNICIPIOS = [
+  { nombre: "Bucaramanga", lat: 7.1193, lng: -73.1227 },
+  { nombre: "Floridablanca", lat: 7.0647, lng: -73.0864 },
+  { nombre: "Girón", lat: 7.0705, lng: -73.1698 },
+  { nombre: "Piedecuesta", lat: 6.9879, lng: -73.0495 },
+  { nombre: "San Gil", lat: 6.5536, lng: -73.1345 },
+  { nombre: "Barichara", lat: 6.6357, lng: -73.2228 },
+  { nombre: "Villanueva", lat: 6.6719, lng: -73.1742 },
+  { nombre: "Zapatoca", lat: 6.8183, lng: -73.2678 },
+  { nombre: "Socorro", lat: 6.4683, lng: -73.2603 },
+  { nombre: "Curití", lat: 6.6053, lng: -73.0694 },
+  { nombre: "San Vicente de Chucurí", lat: 6.8819, lng: -73.4113 },
+  { nombre: "Málaga", lat: 6.6993, lng: -72.7326 },
+  { nombre: "Cerrito", lat: 6.8435, lng: -72.6947 },
+  { nombre: "Lebrija", lat: 7.1138, lng: -73.2197 },
+  { nombre: "Rionegro", lat: 7.3786, lng: -73.1556 },
+  { nombre: "Barrancabermeja", lat: 7.0653, lng: -73.8543 },
+  { nombre: "Puerto Wilches", lat: 7.3481, lng: -73.8972 },
+  { nombre: "Vélez", lat: 6.0131, lng: -73.6739 },
+  { nombre: "Barbosa", lat: 5.9316, lng: -73.6167 },
+  { nombre: "Puente Nacional", lat: 5.8786, lng: -73.6783 },
+  { nombre: "Charalá", lat: 6.2839, lng: -73.1456 },
+  { nombre: "Mogotes", lat: 6.4769, lng: -72.9703 },
+  { nombre: "Valle de San José", lat: 6.4478, lng: -73.1426 },
+  { nombre: "Páramo", lat: 6.4158, lng: -73.1692 },
+  { nombre: "Los Santos", lat: 6.7569, lng: -73.102 },
+];
+
+export const buscarMunicipio = (nombre) =>
+  MUNICIPIOS.find((m) => m.nombre.toLowerCase() === String(nombre || "").trim().toLowerCase());

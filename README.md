@@ -1,0 +1,168 @@
+# Vive Santander
+
+Plataforma para la gestión de eventos y la promoción turística de Santander. La plataforma es el sistema completo: la API REST, la base de datos PostgreSQL con PostGIS y las dos interfaces. Trabajo de grado 65-2026-160, Tecnología en Desarrollo de Sistemas Informáticos — UTS.
+
+## Alcance de las interfaces
+
+La propuesta aprobada separa los dos tipos de usuario en dos prototipos:
+
+| Interfaz | Usuario | Qué hace | Tecnología | Carpeta |
+| --- | --- | --- | --- | --- |
+| Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes | React 18 + Vite | `frontend-web` |
+| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos, recibir recomendaciones, reservar y cancelar cupos | Flutter | `mobile` |
+
+Ambas interfaces consumen la misma API y la misma base de datos:
+
+```
+Panel web (organizador) ─┐
+                         ├─► API REST (Node.js) ─► PostgreSQL + PostGIS
+App móvil (visitante)  ──┘
+```
+
+En el MVP el visitante no usa la versión web y el organizador no usa la aplicación móvil. Cada interfaz rechaza el inicio de sesión del rol que no le corresponde e indica dónde debe entrar.
+
+## Módulos
+
+| Módulo | Interfaz | Qué hace |
+| --- | --- | --- |
+| Gestión de eventos | Web, `/panel` | Crear, editar, publicar, cancelar eventos y consultar asistentes |
+| Geolocalización | Móvil, Explorar | Mapa OpenStreetMap, filtro por radio y orden por cercanía |
+| Reservas en línea | Móvil, Detalle y Reservas | Control de aforo transaccional, código único, cancelación |
+| Recomendaciones | Móvil, Para ti | Puntaje por categoría de interés + distancia + cercanía en el tiempo |
+
+## Estructura
+
+```
+plataforma/
+├── db/schema.sql          esquema PostgreSQL + PostGIS (usuarios, eventos, reservas)
+├── backend/               API Express 4 + JWT + zod + pg
+│   ├── src/routes/        auth, eventos, reservas, recomendaciones, catálogo
+│   └── scripts/seed.js    datos demo
+├── frontend-web/          React 18 + Vite (solo organizadores)
+│   └── src/pages/         Inicio, Ingresar, Registro, Panel, EventoForm, Asistentes
+├── mobile/                Flutter (Android, iOS, web) + flutter_map (solo visitantes)
+│   └── lib/pantallas/     Explorar, Detalle, ParaTi, Reservas, Cuenta
+└── .pgdata/               clúster PostgreSQL local (no versionado)
+```
+
+## Puertos
+
+- PostgreSQL: **55433** (clúster propio del proyecto, autenticación `trust` en localhost)
+- API: **4000**
+- Web (Vite): **5173**, con proxy `/api` hacia la API
+
+## Arranque
+
+```bash
+cd plataforma
+npm run instalar        # una sola vez
+npm run db:start        # inicia el clúster local en 55433
+npm run api             # API en http://localhost:4000
+npm run web             # panel del organizador en http://localhost:5173
+```
+
+Si el clúster no existe todavía:
+
+```bash
+"C:/Program Files/PostgreSQL/18/bin/initdb.exe" -D .pgdata -U postgres -A trust -E UTF8
+npm run db:start
+npm run db:crear
+npm run db:esquema
+npm run seed
+```
+
+`npm run seed` borra y vuelve a cargar los datos demo (6 categorías, 10 eventos, 4 usuarios, 4 reservas). No ejecutarlo si ya hay respuestas reales de la investigación.
+
+## Aplicación móvil (Flutter)
+
+```bash
+cd mobile
+flutter pub get
+flutter run -d chrome        # verla en el navegador, sin emulador
+flutter run                  # Android/iOS con un dispositivo o emulador conectado
+flutter test                 # pruebas de formato y modelo
+```
+
+También se puede lanzar desde la raíz con `npm run mobile` (abre la app en Chrome).
+
+- En escritorio/web apunta a `http://localhost:4000`; en el emulador de Android usa `http://10.0.2.2:4000`.
+- Para compilar APK hace falta aceptar las licencias del SDK: `flutter doctor --android-licenses`.
+- Permisos ya declarados: internet y ubicación (Android Manifest e Info.plist). El tráfico HTTP local está permitido solo para desarrollo.
+
+## Despliegue en la nube
+
+Para que la aplicación funcione fuera de la red local (datos móviles u otra Wi-Fi), la API y la base necesitan una dirección pública. El backend ya lee `PORT` y `DATABASE_URL` del entorno, acepta SSL y el repositorio incluye `render.yaml` para desplegar la API.
+
+1. **Base en Supabase** (PostgreSQL con PostGIS)
+   - Crear un proyecto en supabase.com y ejecutar en el editor SQL: `create extension if not exists postgis;`
+   - Copiar la cadena **Session pooler** (host `...pooler.supabase.com`, puerto `5432`).
+   - Cargar el esquema y los datos demo desde el PC:
+     ```bash
+     export DATABASE_URL="postgresql://postgres.<ref>:<clave>@<region>.pooler.supabase.com:5432/postgres"
+     "/c/Program Files/PostgreSQL/18/bin/psql.exe" "$DATABASE_URL" -f db/schema.sql
+     npm run seed
+     ```
+2. **Repositorio en GitHub**: crear un repositorio vacío en github.com y subir el proyecto (`git remote add origin ...` y `git push -u origin main`).
+3. **API en Render**: New → Blueprint, elegir el repositorio (toma `render.yaml`). Pegar `DATABASE_URL` y dejar que Render genere `JWT_SECRET`. Al terminar, verificar `https://<servicio>.onrender.com/api/salud`.
+4. **Clientes**: recompilar la APK con la URL pública:
+   ```bash
+   cd mobile
+   flutter build apk --release --dart-define=API_URL=https://<servicio>.onrender.com
+   ```
+   La web puede usar la API pública con `VITE_API_URL=https://<servicio>.onrender.com npm run web`.
+
+El plan gratuito de Render duerme el servicio tras 15 minutos sin uso (el primer acceso tarda cerca de un minuto) y Supabase pausa los proyectos gratuitos tras una semana de inactividad. Las cuentas, el `.env` y el clúster local no se versionan.
+
+## Cuentas demo
+
+| Interfaz | Rol | Correo | Contraseña |
+| --- | --- | --- | --- |
+| Versión web | Organizador | `organizador@vive.test` | `Demo1234` |
+| Aplicación móvil | Visitante | `visitante@vive.test` | `Demo1234` |
+
+Si se intenta usar la cuenta de visitante en la web (o la de organizador en la app), el inicio de sesión se rechaza con un aviso que remite a la interfaz correcta.
+
+## API
+
+```
+POST   /api/auth/registro          crear cuenta
+POST   /api/auth/login             iniciar sesión (JWT, 7 días)
+GET    /api/auth/perfil            perfil e intereses
+PUT    /api/auth/perfil            actualizar nombre, municipio, preferencias
+
+GET    /api/eventos                filtros: q, categoria, municipio, desde, hasta, lat, lng, radio, orden
+GET    /api/eventos/:id            detalle
+POST   /api/eventos                crear (organizador)
+PUT    /api/eventos/:id            editar (dueño)
+DELETE /api/eventos/:id            cancelar (dueño)
+GET    /api/mis-eventos            resumen del panel
+GET    /api/eventos/:id/asistentes lista de inscritos (dueño)
+
+POST   /api/eventos/:id/reservas   reservar (control de aforo con SELECT … FOR UPDATE)
+GET    /api/mis-reservas           reservas del usuario
+DELETE /api/reservas/:id           cancelar antes del inicio
+
+GET    /api/recomendaciones        categorías + lat/lng opcionales
+GET    /api/categorias             categorías con conteo
+GET    /api/municipios             municipios con conteo
+GET    /api/salud                  estado del servicio y de la base
+```
+
+## Decisiones técnicas
+
+- **Geolocalización**: columna `geography(Point,4326)` generada desde `lat`/`lng`, índice GiST y `ST_DWithin` para el radio. El mapa de la aplicación móvil usa flutter_map con teselas de OpenStreetMap, sin llaves de API.
+- **Aforo**: la reserva abre transacción, bloquea la fila del evento con `FOR UPDATE`, suma las reservas confirmadas y rechaza si se excede el aforo. Un índice único parcial impide dos reservas activas del mismo usuario en el mismo evento.
+- **Recomendaciones**: reglas explicables (45 puntos por categoría de interés, hasta 35 por cercanía, 25 por evento en los próximos 7 días), sin aprendizaje automático, como plantea la propuesta. La interfaz muestra el puntaje y los motivos.
+- **Seguridad**: contraseñas con bcrypt, JWT, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.
+- **Separación por rol**: el panel web solo admite organizadores y la app solo visitantes; ambos validan el rol al iniciar sesión y al cargar una sesión guardada.
+- **Sin datos simulados de la investigación**: los 10 eventos y las cuentas son datos de demostración del producto, no respuestas de organizadores. Los datos primarios provienen del formulario publicado.
+
+## Estado
+
+- [x] Base de datos y datos demo
+- [x] API de los cuatro módulos
+- [x] Panel web del organizador (React)
+- [x] Aplicación móvil del visitante (Flutter) contra la misma API
+- [ ] Documento de requerimientos y arquitectura
+- [ ] Prototipos de pantalla de HU-06 (panel web y app móvil por separado)
+- [ ] Pruebas funcionales y validación con usuarios (SUS)

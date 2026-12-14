@@ -1,0 +1,17 @@
+{
+  "name": "vive-santander",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma web y móvil para la gestión de eventos y la promoción turística de Santander",
+  "scripts": {
+    "db:start": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe\" -D .pgdata -l .pgdata/server.log -o \"-p 55433\" start",
+    "db:stop": "\"C:/Program Files/PostgreSQL/18/bin/pg_ctl.exe\" -D .pgdata stop",
+    "db:crear": "psql -h localhost -p 55433 -U postgres -c \"CREATE DATABASE santander_eventos\"",
+    "db:esquema": "psql -h localhost -p 55433 -U postgres -d santander_eventos -f db/schema.sql",
+    "seed": "npm --prefix backend run seed",
+    "api": "npm --prefix backend start",
+    "web": "npm --prefix frontend-web run dev",
+    "mobile": "cd mobile && flutter run -d chrome",
+    "instalar": "npm --prefix backend install && npm --prefix frontend-web install"
+  }
+}
