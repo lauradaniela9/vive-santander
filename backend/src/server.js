@@ -37,7 +37,8 @@ app.get("/api/salud", async (_req, res) => {
   try {
     const { rows } = await query("SELECT now() AS ahora");
     res.json({ ok: true, base: "conectada", ahora: rows[0].ahora });
-  } catch {
+  } catch (error) {
+    console.error("Error de base en /api/salud:", error?.message || error);
     res.status(503).json({ ok: false, base: "sin conexión" });
   }
 });

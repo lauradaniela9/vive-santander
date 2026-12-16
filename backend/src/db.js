@@ -7,6 +7,7 @@ const usaSsl =
 const pool = new pg.Pool({
   connectionString,
   max: 10,
+  connectionTimeoutMillis: 8000,
   ...(usaSsl ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
