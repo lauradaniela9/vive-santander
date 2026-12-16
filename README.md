@@ -127,7 +127,7 @@ Si se intenta usar la cuenta de visitante en la web (o la de organizador en la a
 
 ```
 POST   /api/auth/registro          crear cuenta
-POST   /api/auth/login             iniciar sesión (JWT, 7 días)
+POST   /api/auth/login             iniciar sesión (JWT, 2 horas por defecto)
 GET    /api/auth/perfil            perfil e intereses
 PUT    /api/auth/perfil            actualizar nombre, municipio, preferencias
 DELETE /api/auth/perfil            eliminar la cuenta y los datos personales (HU-21)
