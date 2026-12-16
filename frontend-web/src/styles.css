@@ -1213,6 +1213,26 @@ textarea {
   line-height: 1.45;
 }
 
+.formulario label.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #31485c;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.formulario label.casilla input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--azul-medio);
+}
+
 .auth-cambio {
   margin: 16px 0 0;
   font-size: 0.88rem;

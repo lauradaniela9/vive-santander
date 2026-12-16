@@ -95,6 +95,7 @@ Para que la aplicación funcione fuera de la red local (datos móviles u otra Wi
 
 1. **Base en Supabase** (PostgreSQL con PostGIS)
    - Crear un proyecto en supabase.com y ejecutar en el editor SQL: `create extension if not exists postgis;`
+   - Si la base ya existía antes de las casillas de privacidad, ejecutar también `db/actualizacion_privacidad.sql` en el SQL Editor (agrega las columnas de consentimiento y mayoría de edad).
    - Copiar la cadena **Session pooler** (host `...pooler.supabase.com`, puerto `5432`).
    - Cargar el esquema y los datos demo desde el PC:
      ```bash
@@ -129,6 +130,7 @@ POST   /api/auth/registro          crear cuenta
 POST   /api/auth/login             iniciar sesión (JWT, 7 días)
 GET    /api/auth/perfil            perfil e intereses
 PUT    /api/auth/perfil            actualizar nombre, municipio, preferencias
+DELETE /api/auth/perfil            eliminar la cuenta y los datos personales (HU-21)
 
 GET    /api/eventos                filtros: q, categoria, municipio, desde, hasta, lat, lng, radio, orden
 GET    /api/eventos/:id            detalle
@@ -152,8 +154,9 @@ GET    /api/salud                  estado del servicio y de la base
 
 - **Geolocalización**: columna `geography(Point,4326)` generada desde `lat`/`lng`, índice GiST y `ST_DWithin` para el radio. El mapa de la aplicación móvil usa flutter_map con teselas de OpenStreetMap, sin llaves de API.
 - **Aforo**: la reserva abre transacción, bloquea la fila del evento con `FOR UPDATE`, suma las reservas confirmadas y rechaza si se excede el aforo. Un índice único parcial impide dos reservas activas del mismo usuario en el mismo evento.
-- **Recomendaciones**: reglas explicables (45 puntos por categoría de interés, hasta 35 por cercanía, 25 por evento en los próximos 7 días), sin aprendizaje automático, como plantea la propuesta. La interfaz muestra el puntaje y los motivos.
-- **Seguridad**: contraseñas con bcrypt, JWT, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.
+- **Recomendaciones**: reglas explicables (45 puntos por categoría de interés, hasta 35 por cercanía, 25 por evento en los próximos 7 días), sin aprendizaje automático, como plantea la propuesta. Se excluyen los eventos sin cupo disponible. La interfaz muestra el puntaje y los motivos.
+- **Seguridad**: contraseñas con bcrypt, JWT con secreto obligatorio (`JWT_SECRET`) y vigencia de 2 horas configurable con `JWT_EXPIRA`, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.
+- **Privacidad**: el registro exige aceptar el aviso de privacidad y confirmar la mayoría de edad; el consentimiento queda con fecha en `usuarios` (`acepta_privacidad`, `acepta_privacidad_en`, `mayor_edad`). El visitante puede eliminar su cuenta y sus datos desde la app (`DELETE /api/auth/perfil`, borrado en cascada). El inicio de sesión se bloquea 15 minutos tras 5 intentos fallidos. CORS solo admite orígenes locales y los declarados en `CORS_ORIGINS`.
 - **Separación por rol**: el panel web solo admite organizadores y la app solo visitantes; ambos validan el rol al iniciar sesión y al cargar una sesión guardada.
 - **Sin datos simulados de la investigación**: los 10 eventos y las cuentas son datos de demostración del producto, no respuestas de organizadores. Los datos primarios provienen del formulario publicado.
 

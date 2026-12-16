@@ -12,6 +12,8 @@ export default function Registro() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [municipio, setMunicipio] = useState("");
+  const [aceptaPrivacidad, setAceptaPrivacidad] = useState(false);
+  const [mayorEdad, setMayorEdad] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -19,8 +21,16 @@ export default function Registro() {
 
   async function enviar(e) {
     e.preventDefault();
-    setEnviando(true);
     setError("");
+    if (!aceptaPrivacidad) {
+      setError("Debes aceptar el aviso de privacidad.");
+      return;
+    }
+    if (!mayorEdad) {
+      setError("Debes confirmar que eres mayor de edad.");
+      return;
+    }
+    setEnviando(true);
     try {
       await registrar({
         nombre: nombre.trim(),
@@ -29,6 +39,8 @@ export default function Registro() {
         rol: "organizador",
         municipio: municipio.trim(),
         preferencias: [],
+        acepta_privacidad: aceptaPrivacidad,
+        mayor_edad: mayorEdad,
       });
       navegar(volver || "/panel", { replace: true });
     } catch (err) {
@@ -103,15 +115,33 @@ export default function Registro() {
             />
           </label>
 
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={aceptaPrivacidad}
+              onChange={(e) => setAceptaPrivacidad(e.target.checked)}
+            />
+            <span>
+              Acepto el aviso de privacidad: mis datos se tratan para gestionar mi cuenta, mis
+              eventos y las reservas que reciba, conforme a la Ley 1581 de 2012.
+            </span>
+          </label>
+
+          <label className="casilla">
+            <input
+              type="checkbox"
+              checked={mayorEdad}
+              onChange={(e) => setMayorEdad(e.target.checked)}
+            />
+            <span>Confirmo que soy mayor de 18 años.</span>
+          </label>
+
           {error && <div className="alerta alerta-error">{error}</div>}
 
           <button type="submit" className="boton boton-primario boton-ancho boton-grande" disabled={enviando}>
             {enviando ? "Creando cuenta…" : "Crear mi cuenta"}
           </button>
-          <p className="legal">
-            Al registrarte aceptas el tratamiento de tus datos para gestionar tus eventos y las
-            reservas que recibas, conforme a la Ley 1581 de 2012. No publicamos tu correo.
-          </p>
+          <p className="legal">No publicamos tu correo ni compartimos tus datos con terceros.</p>
         </form>
 
         <p className="auth-cambio">

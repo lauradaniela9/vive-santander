@@ -4,6 +4,42 @@ import '../sesion.dart';
 import '../util.dart';
 import 'entrar.dart';
 
+Future<void> _confirmarEliminacion(BuildContext context, Sesion sesion) async {
+  final confirmar = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('¿Eliminar tu cuenta?'),
+      content: const Text(
+        'Se borrarán tu cuenta, tus reservas y tus datos personales. Esta acción no se puede deshacer.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: rojo),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Eliminar'),
+        ),
+      ],
+    ),
+  );
+  if (confirmar != true) return;
+  try {
+    await sesion.eliminarCuenta();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cuenta y datos eliminados.')),
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+}
+
 class PantallaCuenta extends StatelessWidget {
   const PantallaCuenta({super.key});
 
@@ -96,6 +132,12 @@ class PantallaCuenta extends StatelessWidget {
                 subtitle: Text(usuario.preferencias.isEmpty
                     ? 'Sin intereses marcados; configúralos en «Para ti».'
                     : usuario.preferencias.join(', ')),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_forever_outlined, color: rojo),
+                title: const Text('Eliminar mi cuenta', style: TextStyle(color: rojo)),
+                subtitle: const Text('Borra tu cuenta, tus reservas y tus datos personales.'),
+                onTap: () => _confirmarEliminacion(context, sesion),
               ),
               const Divider(),
               ListTile(

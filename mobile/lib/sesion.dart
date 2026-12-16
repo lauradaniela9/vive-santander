@@ -69,6 +69,11 @@ class Sesion extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> eliminarCuenta() async {
+    await api.delete('/auth/perfil');
+    await salir();
+  }
+
   Future<void> salir() async {
     _token = null;
     usuario = null;

@@ -9,7 +9,28 @@ import recomendacionesRoutes from "./routes/recomendaciones.js";
 import catalogoRoutes from "./routes/catalogo.js";
 
 const app = express();
-app.use(cors());
+
+const origenesPermitidos = new Set(
+  (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origen) => origen.trim())
+    .filter(Boolean),
+);
+const esOrigenLocal = (origen) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origen);
+
+app.set("trust proxy", 1);
+app.use(
+  cors({
+    origin(origen, callback) {
+      if (!origen || origenesPermitidos.has(origen) || esOrigenLocal(origen)) {
+        return callback(null, true);
+      }
+      const error = new Error("Origen no permitido por CORS.");
+      error.status = 403;
+      return callback(error);
+    },
+  }),
+);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/salud", async (_req, res) => {

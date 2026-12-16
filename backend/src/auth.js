@@ -1,8 +1,11 @@
 import jwt from "jsonwebtoken";
 import { query } from "./db.js";
 
-const SECRET = process.env.JWT_SECRET || "vive-santander-dev";
-const EXPIRA = "7d";
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET) {
+  throw new Error("Falta JWT_SECRET en las variables de entorno.");
+}
+const EXPIRA = process.env.JWT_EXPIRA || "2h";
 
 export function firmarToken(usuario) {
   return jwt.sign({ sub: usuario.id, rol: usuario.rol }, SECRET, { expiresIn: EXPIRA });

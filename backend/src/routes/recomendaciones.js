@@ -53,6 +53,7 @@ router.get(
            WHERE r.evento_id = e.id AND r.estado = 'confirmada'
          ) rv ON true
          WHERE e.estado = 'publicado' AND e.inicio > now()
+           AND e.aforo > COALESCE(rv.reservados, 0)
        )
        SELECT *,
               LEAST(100, ROUND((

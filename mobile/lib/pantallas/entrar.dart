@@ -21,6 +21,8 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
   final _passwordR = TextEditingController();
   bool _registro = false;
   bool _enviando = false;
+  bool _aceptaPrivacidad = false;
+  bool _mayorEdad = false;
   String? _error;
 
   @override
@@ -52,6 +54,14 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
 
   Future<void> _registrar() async {
     if (!_formRegistro.currentState!.validate()) return;
+    if (!_aceptaPrivacidad) {
+      setState(() => _error = 'Debes aceptar el aviso de privacidad.');
+      return;
+    }
+    if (!_mayorEdad) {
+      setState(() => _error = 'Debes confirmar que eres mayor de edad.');
+      return;
+    }
     setState(() {
       _enviando = true;
       _error = null;
@@ -62,6 +72,8 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
         'email': _emailR.text.trim(),
         'password': _passwordR.text,
         'municipio': _municipio.text.trim(),
+        'acepta_privacidad': _aceptaPrivacidad,
+        'mayor_edad': _mayorEdad,
       });
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -199,18 +211,35 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
             controller: _municipio,
             decoration: const InputDecoration(labelText: 'Municipio (opcional)'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            value: _aceptaPrivacidad,
+            onChanged: _enviando ? null : (v) => setState(() => _aceptaPrivacidad = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text(
+              'Acepto el aviso de privacidad: mis datos se usan para gestionar mi cuenta, mis reservas y recomendaciones (Ley 1581 de 2012).',
+              style: TextStyle(fontSize: 12.5),
+            ),
+          ),
+          CheckboxListTile(
+            value: _mayorEdad,
+            onChanged: _enviando ? null : (v) => setState(() => _mayorEdad = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text(
+              'Confirmo que soy mayor de 18 años.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+          ),
+          const SizedBox(height: 10),
           FilledButton(
             onPressed: _enviando ? null : _registrar,
             child: _enviando
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Text('Crear mi cuenta'),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Usamos tus datos solo para gestionar reservas y recomendaciones (Ley 1581 de 2012).',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ],
       ),

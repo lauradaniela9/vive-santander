@@ -16,6 +16,9 @@ CREATE TABLE usuarios (
     rol           text NOT NULL CHECK (rol IN ('visitante', 'organizador')),
     municipio     text,
     preferencias  text[] NOT NULL DEFAULT '{}',
+    acepta_privacidad    boolean NOT NULL DEFAULT false,
+    acepta_privacidad_en timestamptz,
+    mayor_edad           boolean NOT NULL DEFAULT false,
     creado_en     timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX usuarios_email_uq ON usuarios (lower(email));

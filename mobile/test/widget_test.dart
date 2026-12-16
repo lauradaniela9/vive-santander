@@ -63,4 +63,14 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('el registro pide privacidad y mayoría de edad', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: PantallaEntrar()));
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Acepto el aviso de privacidad'), findsOneWidget);
+    expect(find.text('Confirmo que soy mayor de 18 años.'), findsOneWidget);
+    expect(find.text('Crear mi cuenta'), findsOneWidget);
+  });
 }
