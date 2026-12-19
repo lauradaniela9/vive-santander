@@ -2,7 +2,7 @@ name: Mantener despierta la API
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -10,4 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Consultar /api/salud
-        run: curl --fail --silent --show-error --max-time 60 https://vive-santander-api.onrender.com/api/salud
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 120 \
+            --retry 4 --retry-delay 20 --retry-all-errors \
+            https://vive-santander-api.onrender.com/api/salud
+          echo
