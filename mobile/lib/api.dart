@@ -41,7 +41,7 @@ class Api {
       final request = http.Request(metodo, uri(ruta, query))..headers.addAll(headers);
       if (cuerpo != null) request.body = jsonEncode(cuerpo);
       respuesta = await http.Response.fromStream(await request.send())
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 90));
     } catch (_) {
       throw ApiError('No se pudo conectar con el servidor. Revisa tu conexión.');
     }

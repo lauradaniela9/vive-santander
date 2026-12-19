@@ -114,6 +114,8 @@ Para que la aplicación funcione fuera de la red local (datos móviles u otra Wi
 
 El plan gratuito de Render duerme el servicio tras 15 minutos sin uso (el primer acceso tarda cerca de un minuto) y Supabase pausa los proyectos gratuitos tras una semana de inactividad. Las cuentas, el `.env` y el clúster local no se versionan.
 
+Para evitar que Render duerma: el repositorio incluye `.github/workflows/ping.yml` (consulta `/api/salud` cada 5 minutos), pero GitHub retrasa los cron de forma variable. Para una cadencia fija de 5 minutos, habilita `pg_cron` y `pg_net` en Supabase (Database → Extensions) y ejecuta `db/despertar_api.sql` en el SQL Editor.
+
 ## Cuentas demo
 
 | Interfaz | Rol | Correo | Contraseña |
