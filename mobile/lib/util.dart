@@ -45,6 +45,19 @@ String distanciaTexto(double? km) {
   return 'A ${km.toStringAsFixed(1)} km de ti';
 }
 
+String distanciaRuta(double metros) {
+  if (metros < 1000) return '${metros.round()} m';
+  return '${(metros / 1000).toStringAsFixed(1)} km';
+}
+
+String duracionRuta(double segundos) {
+  final minutos = (segundos / 60).ceil();
+  if (minutos < 60) return '$minutos min';
+  final horas = minutos ~/ 60;
+  final resto = minutos % 60;
+  return resto == 0 ? '$horas h' : '$horas h $resto min';
+}
+
 Color colorHex(String hex) {
   var limpio = hex.replaceAll('#', '');
   if (limpio.length == 6) limpio = 'FF$limpio';

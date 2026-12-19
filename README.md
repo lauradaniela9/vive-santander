@@ -9,7 +9,7 @@ La propuesta aprobada separa los dos tipos de usuario en dos prototipos:
 | Interfaz | Usuario | Qué hace | Tecnología | Carpeta |
 | --- | --- | --- | --- | --- |
 | Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes | React 18 + Vite | `frontend-web` |
-| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos, recibir recomendaciones, reservar y cancelar cupos | Flutter | `mobile` |
+| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos, recibir recomendaciones, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
 
 Ambas interfaces consumen la misma API y la misma base de datos:
 
@@ -26,7 +26,7 @@ En el MVP el visitante no usa la versión web y el organizador no usa la aplicac
 | Módulo | Interfaz | Qué hace |
 | --- | --- | --- |
 | Gestión de eventos | Web, `/panel` | Crear, editar, publicar, cancelar eventos y consultar asistentes |
-| Geolocalización | Móvil, Explorar | Mapa OpenStreetMap, filtro por radio y orden por cercanía |
+| Geolocalización | Móvil, Explorar y Cómo llegar | Mapa OpenStreetMap, filtro por radio, orden por cercanía y recorrido por carretera hasta el evento (desde el GPS o una dirección escrita) |
 | Reservas en línea | Móvil, Detalle y Reservas | Control de aforo transaccional, código único, cancelación |
 | Recomendaciones | Móvil, Para ti | Puntaje por categoría de interés + distancia + cercanía en el tiempo |
 
@@ -88,6 +88,7 @@ También se puede lanzar desde la raíz con `npm run mobile` (abre la app en Chr
 - En escritorio/web apunta a `http://localhost:4000`; en el emulador de Android usa `http://10.0.2.2:4000`.
 - Para compilar APK hace falta aceptar las licencias del SDK: `flutter doctor --android-licenses`.
 - Permisos ya declarados: internet y ubicación (Android Manifest e Info.plist). El tráfico HTTP local está permitido solo para desarrollo.
+- En el detalle del evento, **Cómo llegar** permite usar la ubicación real del celular (GPS) o buscar una dirección, lugar o barrio; el mapa dibuja el recorrido por carretera, marca el origen y el destino y muestra distancia y tiempo estimado en carro. La búsqueda de direcciones usa Nominatim y el recorrido usa el servidor público de rutas OSRM (datos de OpenStreetMap, sin llave de API).
 
 ## Despliegue en la nube
 
@@ -154,7 +155,7 @@ GET    /api/salud                  estado del servicio y de la base
 
 ## Decisiones técnicas
 
-- **Geolocalización**: columna `geography(Point,4326)` generada desde `lat`/`lng`, índice GiST y `ST_DWithin` para el radio. El mapa de la aplicación móvil usa flutter_map con teselas de OpenStreetMap, sin llaves de API.
+- **Geolocalización**: columna `geography(Point,4326)` generada desde `lat`/`lng`, índice GiST y `ST_DWithin` para el radio. El mapa de la aplicación móvil usa flutter_map con teselas de OpenStreetMap, sin llaves de API. El recorrido hasta el evento se pide a OSRM (perfil de carro) y la dirección escrita se geocodifica con Nominatim; si alguno no responde, la pantalla lo informa y permite reintentar sin bloquear el resto de la app.
 - **Aforo**: la reserva abre transacción, bloquea la fila del evento con `FOR UPDATE`, suma las reservas confirmadas y rechaza si se excede el aforo. Un índice único parcial impide dos reservas activas del mismo usuario en el mismo evento.
 - **Recomendaciones**: reglas explicables (45 puntos por categoría de interés, hasta 35 por cercanía, 25 por evento en los próximos 7 días), sin aprendizaje automático, como plantea la propuesta. Se excluyen los eventos sin cupo disponible. La interfaz muestra el puntaje y los motivos.
 - **Seguridad**: contraseñas con bcrypt, JWT con secreto obligatorio (`JWT_SECRET`) y vigencia de 2 horas configurable con `JWT_EXPIRA`, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.

@@ -4,6 +4,7 @@ import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
 import '../widgets/mapa_eventos.dart';
+import 'como_llegar.dart';
 import 'entrar.dart';
 
 class PantallaDetalle extends StatefulWidget {
@@ -159,6 +160,18 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
         const Text('Ubicación', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: azul)),
         const SizedBox(height: 8),
         MapaEventos(eventos: [evento], altura: 220),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => PantallaComoLlegar(evento: evento)),
+            ),
+            icon: const Icon(Icons.directions, size: 18),
+            label: const Text('Cómo llegar', style: TextStyle(fontWeight: FontWeight.w700)),
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+          ),
+        ),
         const SizedBox(height: 16),
       ],
     );
