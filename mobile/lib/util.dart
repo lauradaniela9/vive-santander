@@ -27,6 +27,11 @@ String hora12(DateTime fecha) {
 String fechaLarga(DateTime fecha) =>
     '${capitalizar(_dias[fecha.weekday - 1])}, ${fecha.day} de ${_meses[fecha.month - 1]} · ${hora12(fecha)}';
 
+String fechaDia(DateTime fecha) =>
+    '${capitalizar(_dias[fecha.weekday - 1])}, ${fecha.day} de ${_meses[fecha.month - 1]}';
+
+String mesYAnio(DateTime fecha) => '${capitalizar(_meses[fecha.month - 1])} ${fecha.year}';
+
 String fechaCorta(DateTime fecha) => '${fecha.day} ${_mesesCortos[fecha.month - 1]}';
 
 String precioCOP(double precio) {

@@ -9,7 +9,7 @@ La propuesta aprobada separa los dos tipos de usuario en dos prototipos:
 | Interfaz | Usuario | Qué hace | Tecnología | Carpeta |
 | --- | --- | --- | --- | --- |
 | Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes | React 18 + Vite | `frontend-web` |
-| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos (categoría, municipio, radio, orden por fecha, precio o cercanía), recibir recomendaciones, guardar eventos favoritos, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
+| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en lista, mapa o calendario mensual, filtrarlos (categoría, municipio, radio, orden por fecha, precio o cercanía), recibir recomendaciones, guardar eventos favoritos, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
 
 Ambas interfaces consumen la misma API y la misma base de datos:
 
@@ -26,7 +26,7 @@ En el MVP el visitante no usa la versión web y el organizador no usa la aplicac
 | Módulo | Interfaz | Qué hace |
 | --- | --- | --- |
 | Gestión de eventos | Web, `/panel` | Crear, editar, publicar, cancelar eventos y consultar asistentes |
-| Geolocalización | Móvil, Explorar y Cómo llegar | Mapa OpenStreetMap, filtros por categoría, municipio y radio de cercanía, orden por fecha, precio o más cercanos, y recorrido por carretera hasta el evento (desde el GPS o una dirección escrita) |
+| Geolocalización | Móvil, Explorar y Cómo llegar | Mapa OpenStreetMap, calendario mensual con agenda por día, filtros por categoría, municipio y radio de cercanía, orden por fecha, precio o más cercanos, y recorrido por carretera hasta el evento (desde el GPS o una dirección escrita) |
 | Reservas en línea | Móvil, Detalle y Reservas | Control de aforo transaccional, código único, cancelación |
 | Guardados | Móvil, Guardados | El visitante marca eventos con el corazón y los consulta después desde Mi cuenta |
 | Recomendaciones | Móvil, Para ti | Puntaje por categoría de interés + distancia + cercanía en el tiempo |
@@ -91,6 +91,7 @@ También se puede lanzar desde la raíz con `npm run mobile` (abre la app en Chr
 - Permisos ya declarados: internet y ubicación (Android Manifest e Info.plist). El tráfico HTTP local está permitido solo para desarrollo.
 - En el detalle del evento, **Cómo llegar** permite usar la ubicación real del celular (GPS) o buscar una dirección, lugar o barrio; el mapa dibuja el recorrido por carretera, marca el origen y el destino y muestra distancia y tiempo estimado en carro. La búsqueda de direcciones usa Nominatim y el recorrido usa el servidor público de rutas OSRM (datos de OpenStreetMap, sin llave de API).
 - En **Explorar**, el botón de filtros (icono de ajustes) permite ordenar por fecha, menor precio o más cercanos, filtrar por municipio y, con «Cerca de mí» activo, limitar el radio a 5, 10, 20 o 50 km. La línea de resumen muestra los filtros aplicados y el icono se marca cuando hay alguno activo.
+- En **Explorar** también se puede cambiar entre lista, mapa y **calendario** (icono de calendario). El calendario muestra el mes con puntos de color en los días con eventos, permite moverse entre meses y, al tocar un día, lista los eventos de esa fecha respetando los filtros y la búsqueda activos.
 - En las tarjetas de evento y en el detalle, el corazón guarda el evento en **Guardados** (disponible en Mi cuenta). Sin sesión, el corazón lleva al ingreso; los eventos guardados se pueden abrir, reservar o quitar en cualquier momento.
 
 ## Despliegue en la nube

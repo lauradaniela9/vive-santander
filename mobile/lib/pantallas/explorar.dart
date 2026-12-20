@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
+import '../widgets/calendario_eventos.dart';
 import '../widgets/evento_tarjeta.dart';
 import '../widgets/filtros_explorar.dart';
 import '../widgets/mapa_eventos.dart';
@@ -32,6 +33,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   LatLng? _centro;
   bool _cargando = true;
   bool _verMapa = false;
+  bool _verCalendario = false;
   String? _error;
 
   Api get _api => Sesion.instancia.api;
@@ -304,9 +306,24 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
                     ),
                   ),
                   IconButton(
-                    onPressed: _cargando ? null : () => setState(() => _verMapa = !_verMapa),
+                    onPressed: _cargando
+                        ? null
+                        : () => setState(() {
+                              _verMapa = !_verMapa;
+                              if (_verMapa) _verCalendario = false;
+                            }),
                     icon: Icon(_verMapa ? Icons.view_list : Icons.map_outlined),
                     tooltip: _verMapa ? 'Ver lista' : 'Ver mapa',
+                  ),
+                  IconButton(
+                    onPressed: _cargando
+                        ? null
+                        : () => setState(() {
+                              _verCalendario = !_verCalendario;
+                              if (_verCalendario) _verMapa = false;
+                            }),
+                    icon: Icon(_verCalendario ? Icons.calendar_month : Icons.calendar_month_outlined),
+                    tooltip: _verCalendario ? 'Ver lista' : 'Ver calendario',
                   ),
                 ],
               ),
@@ -346,6 +363,12 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: MapaEventos(eventos: _eventos, alTocar: _abrir, altura: double.infinity),
+      );
+    }
+    if (_verCalendario) {
+      return RefreshIndicator(
+        onRefresh: _cargarEventos,
+        child: CalendarioEventos(eventos: _eventos, alTocar: _abrir),
       );
     }
     return RefreshIndicator(
