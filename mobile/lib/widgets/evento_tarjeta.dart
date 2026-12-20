@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../util.dart';
+import 'boton_favorito.dart';
 
 class EventoTarjeta extends StatelessWidget {
   const EventoTarjeta({super.key, required this.evento, required this.alTocar, this.motivos = false});
@@ -60,6 +61,8 @@ class EventoTarjeta extends StatelessWidget {
                             if (evento.score != null)
                               Text('${evento.score!.round()} pts',
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: azulClaro)),
+                            const SizedBox(width: 4),
+                            BotonFavorito(eventoId: evento.id),
                           ],
                         ),
                         const SizedBox(height: 2),

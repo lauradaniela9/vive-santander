@@ -6,7 +6,7 @@ import { asyncHandler } from "../utils.js";
 
 const router = Router();
 
-const SELECT_EVENTO = `
+export const SELECT_EVENTO = `
   SELECT e.id, e.titulo, e.descripcion, e.municipio, e.lugar, e.direccion,
          e.lat, e.lng, e.inicio, e.fin, e.aforo, e.precio, e.imagen_url, e.estado,
          e.organizador_id,
@@ -22,7 +22,7 @@ const SELECT_EVENTO = `
   ) rv ON true
 `;
 
-function serializar(fila) {
+export function serializar(fila) {
   return {
     id: fila.id,
     titulo: fila.titulo,

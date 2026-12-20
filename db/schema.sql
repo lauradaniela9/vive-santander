@@ -3,6 +3,7 @@
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 
+DROP TABLE IF EXISTS favoritos CASCADE;
 DROP TABLE IF EXISTS reservas CASCADE;
 DROP TABLE IF EXISTS eventos CASCADE;
 DROP TABLE IF EXISTS categorias CASCADE;
@@ -72,3 +73,11 @@ CREATE UNIQUE INDEX reservas_una_activa_uq
     ON reservas (evento_id, usuario_id) WHERE estado = 'confirmada';
 CREATE INDEX reservas_evento_idx ON reservas (evento_id) WHERE estado = 'confirmada';
 CREATE INDEX reservas_usuario_idx ON reservas (usuario_id);
+
+CREATE TABLE favoritos (
+    usuario_id int NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+    evento_id  int NOT NULL REFERENCES eventos (id) ON DELETE CASCADE,
+    creado_en  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (usuario_id, evento_id)
+);
+CREATE INDEX favoritos_evento_idx ON favoritos (evento_id);

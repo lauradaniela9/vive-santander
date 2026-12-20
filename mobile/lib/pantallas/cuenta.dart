@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../sesion.dart';
 import '../util.dart';
 import 'entrar.dart';
+import 'guardados.dart';
 
 Future<void> _confirmarEliminacion(BuildContext context, Sesion sesion) async {
   final confirmar = await showDialog<bool>(
@@ -132,6 +133,17 @@ class PantallaCuenta extends StatelessWidget {
                 subtitle: Text(usuario.preferencias.isEmpty
                     ? 'Sin intereses marcados; configúralos en «Para ti».'
                     : usuario.preferencias.join(', ')),
+              ),
+              ListTile(
+                leading: const Icon(Icons.favorite_border, color: azulClaro),
+                title: const Text('Eventos guardados'),
+                subtitle: Text(sesion.totalFavoritos == 0
+                    ? 'Los eventos que marques con el corazón.'
+                    : '${sesion.totalFavoritos} evento(s) guardado(s).'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PantallaGuardados()),
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.delete_forever_outlined, color: rojo),

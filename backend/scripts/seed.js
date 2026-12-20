@@ -203,7 +203,7 @@ async function main() {
   const hash = await bcrypt.hash("Demo1234", 10);
 
   await withTransaction(async (client) => {
-    await client.query("TRUNCATE reservas, eventos, categorias, usuarios RESTART IDENTITY CASCADE");
+    await client.query("TRUNCATE favoritos, reservas, eventos, categorias, usuarios RESTART IDENTITY CASCADE");
 
     for (const [slug, nombre, color] of CATEGORIAS) {
       await client.query("INSERT INTO categorias (slug, nombre, color) VALUES ($1, $2, $3)", [

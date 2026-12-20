@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
+import '../widgets/boton_favorito.dart';
 import '../widgets/mapa_eventos.dart';
 import 'como_llegar.dart';
 import 'entrar.dart';
@@ -106,7 +107,10 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalle del evento')),
+      appBar: AppBar(
+        title: const Text('Detalle del evento'),
+        actions: [if (_evento != null) BotonFavorito(eventoId: widget.eventoId)],
+      ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : _error != null

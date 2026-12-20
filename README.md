@@ -9,7 +9,7 @@ La propuesta aprobada separa los dos tipos de usuario en dos prototipos:
 | Interfaz | Usuario | Qué hace | Tecnología | Carpeta |
 | --- | --- | --- | --- | --- |
 | Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes | React 18 + Vite | `frontend-web` |
-| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos (categoría, municipio, radio, orden por fecha, precio o cercanía), recibir recomendaciones, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
+| Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en un mapa, filtrarlos (categoría, municipio, radio, orden por fecha, precio o cercanía), recibir recomendaciones, guardar eventos favoritos, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
 
 Ambas interfaces consumen la misma API y la misma base de datos:
 
@@ -28,20 +28,21 @@ En el MVP el visitante no usa la versión web y el organizador no usa la aplicac
 | Gestión de eventos | Web, `/panel` | Crear, editar, publicar, cancelar eventos y consultar asistentes |
 | Geolocalización | Móvil, Explorar y Cómo llegar | Mapa OpenStreetMap, filtros por categoría, municipio y radio de cercanía, orden por fecha, precio o más cercanos, y recorrido por carretera hasta el evento (desde el GPS o una dirección escrita) |
 | Reservas en línea | Móvil, Detalle y Reservas | Control de aforo transaccional, código único, cancelación |
+| Guardados | Móvil, Guardados | El visitante marca eventos con el corazón y los consulta después desde Mi cuenta |
 | Recomendaciones | Móvil, Para ti | Puntaje por categoría de interés + distancia + cercanía en el tiempo |
 
 ## Estructura
 
 ```
 plataforma/
-├── db/schema.sql          esquema PostgreSQL + PostGIS (usuarios, eventos, reservas)
+├── db/schema.sql          esquema PostgreSQL + PostGIS (usuarios, eventos, reservas, favoritos)
 ├── backend/               API Express 4 + JWT + zod + pg
-│   ├── src/routes/        auth, eventos, reservas, recomendaciones, catálogo
+│   ├── src/routes/        auth, eventos, reservas, recomendaciones, catálogo, favoritos
 │   └── scripts/seed.js    datos demo
 ├── frontend-web/          React 18 + Vite (solo organizadores)
 │   └── src/pages/         Inicio, Ingresar, Registro, Panel, EventoForm, Asistentes
 ├── mobile/                Flutter (Android, iOS, web) + flutter_map (solo visitantes)
-│   └── lib/pantallas/     Explorar, Detalle, ParaTi, Reservas, Cuenta
+│   └── lib/pantallas/     Explorar, Detalle, ParaTi, Reservas, Guardados, Cuenta
 └── .pgdata/               clúster PostgreSQL local (no versionado)
 ```
 
@@ -90,6 +91,7 @@ También se puede lanzar desde la raíz con `npm run mobile` (abre la app en Chr
 - Permisos ya declarados: internet y ubicación (Android Manifest e Info.plist). El tráfico HTTP local está permitido solo para desarrollo.
 - En el detalle del evento, **Cómo llegar** permite usar la ubicación real del celular (GPS) o buscar una dirección, lugar o barrio; el mapa dibuja el recorrido por carretera, marca el origen y el destino y muestra distancia y tiempo estimado en carro. La búsqueda de direcciones usa Nominatim y el recorrido usa el servidor público de rutas OSRM (datos de OpenStreetMap, sin llave de API).
 - En **Explorar**, el botón de filtros (icono de ajustes) permite ordenar por fecha, menor precio o más cercanos, filtrar por municipio y, con «Cerca de mí» activo, limitar el radio a 5, 10, 20 o 50 km. La línea de resumen muestra los filtros aplicados y el icono se marca cuando hay alguno activo.
+- En las tarjetas de evento y en el detalle, el corazón guarda el evento en **Guardados** (disponible en Mi cuenta). Sin sesión, el corazón lleva al ingreso; los eventos guardados se pueden abrir, reservar o quitar en cualquier momento.
 
 ## Despliegue en la nube
 
@@ -98,6 +100,7 @@ Para que la aplicación funcione fuera de la red local (datos móviles u otra Wi
 1. **Base en Supabase** (PostgreSQL con PostGIS)
    - Crear un proyecto en supabase.com y ejecutar en el editor SQL: `create extension if not exists postgis;`
    - Si la base ya existía antes de las casillas de privacidad, ejecutar también `db/actualizacion_privacidad.sql` en el SQL Editor (agrega las columnas de consentimiento y mayoría de edad).
+   - Si la base ya existía antes de los eventos guardados, ejecutar también `db/actualizacion_favoritos.sql` en el SQL Editor (crea la tabla `favoritos`).
    - Copiar la cadena **Session pooler** (host `...pooler.supabase.com`, puerto `5432`).
    - Cargar el esquema y los datos demo desde el PC:
      ```bash
@@ -148,6 +151,10 @@ POST   /api/eventos/:id/reservas   reservar (control de aforo con SELECT … FOR
 GET    /api/mis-reservas           reservas del usuario
 DELETE /api/reservas/:id           cancelar antes del inicio
 
+GET    /api/favoritos              eventos guardados del visitante
+POST   /api/favoritos/:eventoId    guardar evento (idempotente)
+DELETE /api/favoritos/:eventoId    quitar de guardados
+
 GET    /api/recomendaciones        categorías + lat/lng opcionales
 GET    /api/categorias             categorías con conteo
 GET    /api/municipios             municipios con conteo
@@ -158,6 +165,7 @@ GET    /api/salud                  estado del servicio y de la base
 
 - **Geolocalización**: columna `geography(Point,4326)` generada desde `lat`/`lng`, índice GiST y `ST_DWithin` para el radio. El mapa de la aplicación móvil usa flutter_map con teselas de OpenStreetMap, sin llaves de API. El recorrido hasta el evento se pide a OSRM (perfil de carro) y la dirección escrita se geocodifica con Nominatim; si alguno no responde, la pantalla lo informa y permite reintentar sin bloquear el resto de la app.
 - **Aforo**: la reserva abre transacción, bloquea la fila del evento con `FOR UPDATE`, suma las reservas confirmadas y rechaza si se excede el aforo. Un índice único parcial impide dos reservas activas del mismo usuario en el mismo evento.
+- **Guardados**: tabla `favoritos` con clave primaria `(usuario_id, evento_id)` y borrado en cascada al eliminar la cuenta o el evento; guardar es idempotente (`ON CONFLICT DO NOTHING`) y la lista solo devuelve eventos publicados que aún no han empezado.
 - **Recomendaciones**: reglas explicables (45 puntos por categoría de interés, hasta 35 por cercanía, 25 por evento en los próximos 7 días), sin aprendizaje automático, como plantea la propuesta. Se excluyen los eventos sin cupo disponible. La interfaz muestra el puntaje y los motivos.
 - **Seguridad**: contraseñas con bcrypt, JWT con secreto obligatorio (`JWT_SECRET`) y vigencia de 2 horas configurable con `JWT_EXPIRA`, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.
 - **Privacidad**: el registro exige aceptar el aviso de privacidad y confirmar la mayoría de edad; el consentimiento queda con fecha en `usuarios` (`acepta_privacidad`, `acepta_privacidad_en`, `mayor_edad`). El visitante puede eliminar su cuenta y sus datos desde la app (`DELETE /api/auth/perfil`, borrado en cascada). El inicio de sesión se bloquea 15 minutos tras 5 intentos fallidos. CORS solo admite orígenes locales y los declarados en `CORS_ORIGINS`.

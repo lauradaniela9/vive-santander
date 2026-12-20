@@ -10,10 +10,13 @@ class Sesion extends ChangeNotifier {
   String? _token;
   Usuario? usuario;
   bool cargando = true;
+  final Set<int> _favoritos = <int>{};
 
   String? get token => _token;
   bool get autenticado => usuario != null;
   bool get esOrganizador => usuario?.esOrganizador ?? false;
+  bool esFavorito(int eventoId) => _favoritos.contains(eventoId);
+  int get totalFavoritos => _favoritos.length;
 
   late final Api api = Api(tokenActual: () => _token);
 
@@ -29,14 +32,46 @@ class Sesion extends ChangeNotifier {
           await prefs.remove('vive_santander_token');
         } else {
           usuario = persona;
+          await cargarFavoritos();
         }
       } catch (_) {
         _token = null;
+        usuario = null;
+        _favoritos.clear();
         await prefs.remove('vive_santander_token');
       }
     }
     cargando = false;
     notifyListeners();
+  }
+
+  Future<void> cargarFavoritos() async {
+    if (!autenticado) {
+      _favoritos.clear();
+      return;
+    }
+    try {
+      final datos = await api.get('/favoritos');
+      final lista = (datos['favoritos'] as List?) ?? const [];
+      _favoritos
+        ..clear()
+        ..addAll(lista.whereType<Map>().map((e) => (e['id'] as num).toInt()));
+    } catch (_) {
+      // Sin conexión se conserva lo que ya estaba marcado en esta sesión.
+    }
+    notifyListeners();
+  }
+
+  Future<bool> alternarFavorito(int eventoId) async {
+    if (_favoritos.contains(eventoId)) {
+      await api.delete('/favoritos/$eventoId');
+      _favoritos.remove(eventoId);
+    } else {
+      await api.post('/favoritos/$eventoId', const <String, dynamic>{});
+      _favoritos.add(eventoId);
+    }
+    notifyListeners();
+    return _favoritos.contains(eventoId);
   }
 
   Future<void> entrar(String email, String password) async {
@@ -60,6 +95,7 @@ class Sesion extends ChangeNotifier {
     usuario = Usuario.desdeJson(Map<String, dynamic>.from(datos['usuario'] as Map));
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('vive_santander_token', _token!);
+    await cargarFavoritos();
     notifyListeners();
   }
 
@@ -77,6 +113,7 @@ class Sesion extends ChangeNotifier {
   Future<void> salir() async {
     _token = null;
     usuario = null;
+    _favoritos.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('vive_santander_token');
     notifyListeners();

@@ -7,6 +7,7 @@ import eventosRoutes from "./routes/eventos.js";
 import reservasRoutes from "./routes/reservas.js";
 import recomendacionesRoutes from "./routes/recomendaciones.js";
 import catalogoRoutes from "./routes/catalogo.js";
+import favoritosRoutes from "./routes/favoritos.js";
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.use("/api", eventosRoutes);
 app.use("/api", reservasRoutes);
 app.use("/api", recomendacionesRoutes);
 app.use("/api", catalogoRoutes);
+app.use("/api", favoritosRoutes);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Ruta no encontrada." });
