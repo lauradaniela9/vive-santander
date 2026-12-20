@@ -8,6 +8,7 @@ import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
 import '../widgets/evento_tarjeta.dart';
+import '../widgets/filtros_explorar.dart';
 import '../widgets/mapa_eventos.dart';
 import 'detalle.dart';
 
@@ -23,7 +24,10 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   Timer? _debounce;
   List<Evento> _eventos = [];
   List<Categoria> _categorias = [];
+  List<MapEntry<String, int>> _municipios = [];
   String? _categoria;
+  String? _municipio;
+  double? _radioKm;
   String _orden = 'fecha';
   LatLng? _centro;
   bool _cargando = true;
@@ -35,8 +39,27 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   @override
   void initState() {
     super.initState();
-    _cargarCategorias();
+    _cargarFiltros();
     _cargarEventos();
+  }
+
+  Future<void> _cargarFiltros() async {
+    await Future.wait([_cargarCategorias(), _cargarMunicipios()]);
+  }
+
+  Future<void> _cargarMunicipios() async {
+    try {
+      final datos = await _api.get('/municipios');
+      if (!mounted) return;
+      setState(() {
+        _municipios = (datos['municipios'] as List).map((m) {
+          final mapa = Map<String, dynamic>.from(m as Map);
+          return MapEntry('${mapa['municipio']}', (mapa['eventos'] as num?)?.toInt() ?? 0);
+        }).toList();
+      });
+    } catch (_) {
+      // Los municipios son un filtro opcional; si fallan, se puede explorar igual.
+    }
   }
 
   @override
@@ -69,9 +92,11 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
       final query = <String, String>{'orden': _orden};
       if (_busqueda.text.trim().isNotEmpty) query['q'] = _busqueda.text.trim();
       if (_categoria != null) query['categoria'] = _categoria!;
+      if (_municipio != null) query['municipio'] = _municipio!;
       if (_centro != null) {
         query['lat'] = _centro!.latitude.toString();
         query['lng'] = _centro!.longitude.toString();
+        if (_radioKm != null) query['radio'] = _radioKm!.toString();
       }
       final datos = await _api.get('/eventos', query);
       if (!mounted) return;
@@ -119,6 +144,34 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   void _avisar(String mensaje) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
+  }
+
+  bool get _hayFiltros => _orden != 'fecha' || _municipio != null || _radioKm != null;
+
+  String get _resumen {
+    if (_cargando) return 'Cargando eventos…';
+    final partes = <String>['${_eventos.length} eventos'];
+    if (_municipio != null) partes.add(_municipio!);
+    if (_radioKm != null) partes.add('radio ${_radioKm!.round()} km');
+    if (_orden == 'precio') partes.add('por precio');
+    if (_orden == 'distancia') partes.add('más cercanos');
+    return partes.join(' · ');
+  }
+
+  Future<void> _abrirFiltros() async {
+    final resultado = await abrirHojaFiltros(
+      context,
+      actuales: FiltrosExplorar(orden: _orden, municipio: _municipio, radioKm: _radioKm),
+      municipios: _municipios,
+      hayUbicacion: _centro != null,
+    );
+    if (resultado == null || !mounted) return;
+    setState(() {
+      _orden = resultado.orden;
+      _municipio = resultado.municipio;
+      _radioKm = resultado.radioKm;
+    });
+    _cargarEventos();
   }
 
   void _abrir(Evento evento) {
@@ -187,6 +240,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
                           onPressed: () {
                             setState(() {
                               _centro = null;
+                              _radioKm = null;
                               _orden = 'fecha';
                             });
                             _cargarEventos();
@@ -234,8 +288,19 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
                 children: [
                   Expanded(
                     child: Text(
-                      _cargando ? 'Cargando eventos…' : '${_eventos.length} eventos',
+                      _resumen,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    ),
+                  ),
+                  Badge(
+                    isLabelVisible: _hayFiltros,
+                    backgroundColor: azulClaro,
+                    child: IconButton(
+                      onPressed: _abrirFiltros,
+                      icon: const Icon(Icons.tune),
+                      tooltip: 'Filtros y orden',
                     ),
                   ),
                   IconButton(
