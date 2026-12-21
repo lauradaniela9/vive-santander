@@ -24,7 +24,7 @@ Future<FiltrosExplorar?> abrirHojaFiltros(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: const Color(0xFFF8F6F1),
+    backgroundColor: crema,
     builder: (_) => _HojaFiltros(actuales: actuales, municipios: municipios, hayUbicacion: hayUbicacion),
   );
 }

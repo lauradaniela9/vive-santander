@@ -87,7 +87,7 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE7E2D8)),
+            border: Border.all(color: bordeCalido),
           ),
           child: Column(
             children: [

@@ -3,7 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api.dart';
-import '../util.dart';
+import 'pin_evento.dart';
 
 class MapaEventos extends StatelessWidget {
   const MapaEventos({super.key, required this.eventos, this.alTocar, this.altura = 260});
@@ -18,7 +18,7 @@ class MapaEventos extends StatelessWidget {
         ? const LatLng(6.55, -73.13)
         : LatLng(eventos.first.lat, eventos.first.lng);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: SizedBox(
         height: altura,
         child: FlutterMap(
@@ -36,26 +36,20 @@ class MapaEventos extends StatelessWidget {
               markers: eventos
                   .map((e) => Marker(
                         point: LatLng(e.lat, e.lng),
-                        width: 40,
-                        height: 40,
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.topCenter,
                         child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => alTocar?.call(e),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: colorHex(e.categoriaColor),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                            ),
-                            child: const Icon(Icons.event, color: Colors.white, size: 18),
-                          ),
+                          child: const PinEvento(),
                         ),
                       ))
                   .toList(),
             ),
             ExpandableAttributionLayer(
               initialExpansionDuration: Duration.zero,
-              expandedBuilder: (context) => const Text('© OpenStreetMap contributors'),
+              expandedBuilder: (context) => const Text('© colaboradores de OpenStreetMap'),
             ),
           ],
         ),

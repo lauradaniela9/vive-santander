@@ -24,6 +24,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   final _busqueda = TextEditingController();
   Timer? _debounce;
   List<Evento> _eventos = [];
+  List<Evento> _paraTi = [];
   List<Categoria> _categorias = [];
   List<MapEntry<String, int>> _municipios = [];
   String? _categoria;
@@ -43,6 +44,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     super.initState();
     _cargarFiltros();
     _cargarEventos();
+    _cargarParaTi();
   }
 
   Future<void> _cargarFiltros() async {
@@ -117,6 +119,31 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     }
   }
 
+  Future<void> _cargarParaTi() async {
+    try {
+      final query = <String, String>{};
+      final intereses = Sesion.instancia.usuario?.preferencias ?? const <String>[];
+      if (intereses.isNotEmpty) query['categorias'] = intereses.join(',');
+      if (_centro != null) {
+        query['lat'] = _centro!.latitude.toString();
+        query['lng'] = _centro!.longitude.toString();
+      }
+      final datos = await _api.get('/recomendaciones', query);
+      if (!mounted) return;
+      setState(() {
+        _paraTi = (datos['recomendaciones'] as List)
+            .map((e) => Evento.desdeJson(Map<String, dynamic>.from(e as Map)))
+            .toList();
+      });
+    } catch (_) {
+      // La sección Para ti es un apoyo; si falla, la lista principal sigue funcionando.
+    }
+  }
+
+  Future<void> _recargar() async {
+    await Future.wait([_cargarEventos(), _cargarParaTi()]);
+  }
+
   void _buscarConRetraso(String _) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), _cargarEventos);
@@ -138,6 +165,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
         _orden = 'distancia';
       });
       _cargarEventos();
+      _cargarParaTi();
     } catch (_) {
       _avisar('No se pudo obtener tu ubicación en este dispositivo.');
     }
@@ -160,6 +188,14 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     return partes.join(' · ');
   }
 
+  String get _tituloSeccion => _verMapa ? 'Mapa' : 'Calendario';
+
+  String get _etiquetaUbicacion {
+    if (_centro == null) return 'Cerca de ti';
+    if (_radioKm == null) return 'Cerca de ti · activa';
+    return 'Cerca de ti · ${_radioKm!.round()} km';
+  }
+
   Future<void> _abrirFiltros() async {
     final resultado = await abrirHojaFiltros(
       context,
@@ -179,7 +215,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   void _abrir(Evento evento) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => PantallaDetalle(eventoId: evento.id)))
-        .then((_) => _cargarEventos());
+        .then((_) => _recargar());
   }
 
   @override
@@ -188,78 +224,54 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [azul, Color(0xFF1C4E71)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+              child: Row(
                 children: [
-                  const Text('Vive Santander',
-                      style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  const Text('Eventos y turismo en el departamento',
-                      style: TextStyle(color: Colors.white70, fontSize: 13)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _busqueda,
-                    onChanged: _buscarConRetraso,
-                    onSubmitted: (_) => _cargarEventos(),
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Busca por evento, lugar o municipio',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: Colors.white,
-                      isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  const Expanded(
+                    child: Text(
+                      'Explora',
+                      style: TextStyle(
+                          fontSize: 30, fontWeight: FontWeight.w800, color: textoOscuro, letterSpacing: -0.6),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _usarUbicacion,
-                        icon: const Icon(Icons.my_location, size: 18, color: Colors.white),
-                        label: Text(
-                          _centro == null ? 'Cerca de mí' : 'Ubicación activa',
-                          style: const TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.white38),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      if (_centro != null)
-                        IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _centro = null;
-                              _radioKm = null;
-                              _orden = 'fecha';
-                            });
-                            _cargarEventos();
-                          },
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                          tooltip: 'Quitar ubicación',
-                        ),
-                    ],
-                  ),
+                  _botonUbicacion(),
+                  if (_centro != null)
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _centro = null;
+                          _radioKm = null;
+                          _orden = 'fecha';
+                        });
+                        _cargarEventos();
+                        _cargarParaTi();
+                      },
+                      icon: const Icon(Icons.close, size: 20, color: grisSuave),
+                      tooltip: 'Quitar ubicación',
+                      visualDensity: VisualDensity.compact,
+                    ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: TextField(
+                controller: _busqueda,
+                onChanged: _buscarConRetraso,
+                onSubmitted: (_) => _cargarEventos(),
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Buscar eventos o lugares',
+                  prefixIcon: Icon(Icons.search, color: grisSuave, size: 21),
+                ),
               ),
             ),
             SizedBox(
               height: 52,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
                 children: [
                   ChoiceChip(
                     label: const Text('Todas'),
@@ -285,45 +297,64 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(20, 6, 12, 4),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _resumen,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                    ),
+                    child: (_verMapa || _verCalendario)
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _tituloSeccion,
+                                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                _resumen,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, color: grisSuave),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            _resumen,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: grisSuave),
+                          ),
                   ),
                   Badge(
                     isLabelVisible: _hayFiltros,
-                    backgroundColor: azulClaro,
-                    child: IconButton(
-                      onPressed: _abrirFiltros,
-                      icon: const Icon(Icons.tune),
+                    backgroundColor: terracota,
+                    child: _botonHerramienta(
+                      icono: Icons.tune,
                       tooltip: 'Filtros y orden',
+                      onPressed: _abrirFiltros,
                     ),
                   ),
-                  IconButton(
+                  const SizedBox(width: 6),
+                  _botonHerramienta(
+                    icono: _verMapa ? Icons.view_list : Icons.map_outlined,
+                    tooltip: _verMapa ? 'Ver lista' : 'Ver mapa',
                     onPressed: _cargando
                         ? null
                         : () => setState(() {
                               _verMapa = !_verMapa;
                               if (_verMapa) _verCalendario = false;
                             }),
-                    icon: Icon(_verMapa ? Icons.view_list : Icons.map_outlined),
-                    tooltip: _verMapa ? 'Ver lista' : 'Ver mapa',
                   ),
-                  IconButton(
+                  const SizedBox(width: 6),
+                  _botonHerramienta(
+                    icono: _verCalendario ? Icons.calendar_month : Icons.calendar_month_outlined,
+                    tooltip: _verCalendario ? 'Ver lista' : 'Ver calendario',
                     onPressed: _cargando
                         ? null
                         : () => setState(() {
                               _verCalendario = !_verCalendario;
                               if (_verCalendario) _verMapa = false;
                             }),
-                    icon: Icon(_verCalendario ? Icons.calendar_month : Icons.calendar_month_outlined),
-                    tooltip: _verCalendario ? 'Ver lista' : 'Ver calendario',
                   ),
                 ],
               ),
@@ -331,6 +362,42 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
             Expanded(child: _contenido()),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _botonUbicacion() {
+    final activo = _centro != null;
+    return OutlinedButton.icon(
+      onPressed: _usarUbicacion,
+      icon: Icon(Icons.my_location, size: 15, color: activo ? Colors.white : teal),
+      label: Text(
+        _etiquetaUbicacion,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: activo ? Colors.white : teal),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: activo ? teal : Colors.white,
+        side: BorderSide(color: activo ? teal : bordeCalido),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: const Size(0, 38),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const StadiumBorder(),
+      ),
+    );
+  }
+
+  Widget _botonHerramienta({required IconData icono, required String tooltip, VoidCallback? onPressed}) {
+    return IconButton(
+      onPressed: onPressed,
+      icon: Icon(icono, size: 21),
+      tooltip: tooltip,
+      color: teal,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: bordeCalido),
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }
@@ -343,7 +410,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 42, color: Colors.grey),
+              const Icon(Icons.cloud_off, size: 42, color: grisSuave),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -357,7 +424,12 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_eventos.isEmpty) {
-      return const Center(child: Text('No encontramos eventos con esos filtros.'));
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 32),
+          child: Text('No encontramos eventos con esos filtros.', textAlign: TextAlign.center),
+        ),
+      );
     }
     if (_verMapa) {
       return Padding(
@@ -367,16 +439,110 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     }
     if (_verCalendario) {
       return RefreshIndicator(
-        onRefresh: _cargarEventos,
+        onRefresh: _recargar,
         child: CalendarioEventos(eventos: _eventos, alTocar: _abrir),
       );
     }
     return RefreshIndicator(
-      onRefresh: _cargarEventos,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: _eventos.length,
-        itemBuilder: (_, i) => EventoTarjeta(evento: _eventos[i], alTocar: () => _abrir(_eventos[i])),
+      onRefresh: _recargar,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+        children: [
+          if (_paraTi.isNotEmpty) ...[
+            const Text('Para ti',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 200,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.zero,
+                itemCount: _paraTi.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => _TarjetaParaTi(evento: _paraTi[i], alTocar: () => _abrir(_paraTi[i])),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          const Text('Próximos eventos',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
+          const SizedBox(height: 10),
+          ..._eventos.map((e) => EventoTarjeta(evento: e, alTocar: () => _abrir(e))),
+        ],
+      ),
+    );
+  }
+}
+
+class _TarjetaParaTi extends StatelessWidget {
+  const _TarjetaParaTi({required this.evento, required this.alTocar});
+
+  final Evento evento;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final motivos = evento.motivos;
+    final linea = <String>[
+      motivos.isNotEmpty ? motivos.first : 'Recomendado para ti',
+      if (evento.distanciaKm != null && !motivos.any((m) => m.contains('km'))) distanciaTexto(evento.distanciaKm),
+    ].join(' · ');
+    return SizedBox(
+      width: 244,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: alTocar,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 84,
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                alignment: Alignment.topLeft,
+                decoration: const BoxDecoration(color: durazno),
+                child: const Text(
+                  'PARA TI',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        evento.titulo,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.2),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        fechaCortaHora(evento.inicio),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, color: grisTexto),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        linea,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: teal),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

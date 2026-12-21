@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 
 import 'pantallas/cuenta.dart';
 import 'pantallas/explorar.dart';
+import 'pantallas/mapa.dart';
 import 'pantallas/para_ti.dart';
 import 'pantallas/reservas.dart';
 import 'sesion.dart';
 import 'util.dart';
 
 void main() {
-  runApp(const AplicacionViveSantander());
+  runApp(const AplicacionGuaneGo());
 }
 
-class AplicacionViveSantander extends StatefulWidget {
-  const AplicacionViveSantander({super.key});
+class AplicacionGuaneGo extends StatefulWidget {
+  const AplicacionGuaneGo({super.key});
 
   @override
-  State<AplicacionViveSantander> createState() => _AplicacionViveSantanderState();
+  State<AplicacionGuaneGo> createState() => _AplicacionGuaneGoState();
 }
 
-class _AplicacionViveSantanderState extends State<AplicacionViveSantander> {
+class _AplicacionGuaneGoState extends State<AplicacionGuaneGo> {
   @override
   void initState() {
     super.initState();
@@ -28,9 +29,9 @@ class _AplicacionViveSantanderState extends State<AplicacionViveSantander> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Vive Santander',
+      title: 'GuaneGo',
       debugShowCheckedModeBanner: false,
-      theme: Tema.viveSantander(),
+      theme: Tema.guaneGo(),
       home: AnimatedBuilder(
         animation: Sesion.instancia,
         builder: (context, _) {
@@ -40,10 +41,11 @@ class _AplicacionViveSantanderState extends State<AplicacionViveSantander> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.travel_explore, size: 56, color: azul),
-                    SizedBox(height: 14),
-                    Text('Vive Santander', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: azul)),
-                    SizedBox(height: 16),
+                    Icon(Icons.location_on, size: 56, color: terracota),
+                    SizedBox(height: 8),
+                    Text('GuaneGo',
+                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: teal, letterSpacing: -0.6)),
+                    SizedBox(height: 18),
                     CircularProgressIndicator(),
                   ],
                 ),
@@ -58,71 +60,109 @@ class _AplicacionViveSantanderState extends State<AplicacionViveSantander> {
 }
 
 class Tema {
-  static ThemeData viveSantander() {
+  static ThemeData guaneGo() {
     final base = ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: azul).copyWith(
-        primary: azul,
-        secondary: acento,
+      colorScheme: ColorScheme.fromSeed(seedColor: teal).copyWith(
+        primary: teal,
+        secondary: terracota,
+        tertiary: terracota,
         surface: Colors.white,
+        onSurface: textoOscuro,
       ),
-      scaffoldBackgroundColor: const Color(0xFFF8F6F1),
+      scaffoldBackgroundColor: crema,
     );
-    final texto = base.textTheme.apply(bodyColor: const Color(0xFF22303C), displayColor: azul);
+    final texto = base.textTheme.apply(bodyColor: textoOscuro, displayColor: textoOscuro);
     return base.copyWith(
       textTheme: texto,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: azul,
+        backgroundColor: crema,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: teal,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: azul),
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: textoOscuro),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: Colors.white,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFE7E2D8)),
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: bordeCalido),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
+        hintStyle: const TextStyle(color: grisSuave, fontWeight: FontWeight.w400),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD5D0C5))),
+            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: bordeCalido)),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD5D0C5))),
+            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: bordeCalido)),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: azul, width: 1.6)),
+            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 1.6)),
         isDense: true,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: azul,
+          backgroundColor: terracota,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size.fromHeight(50),
           textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: azul,
-          side: const BorderSide(color: Color(0xFFC9C2B4)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          foregroundColor: teal,
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: bordeCalido),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+          shape: const StadiumBorder(),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: Colors.white,
-        selectedColor: azul,
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        secondaryLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
-        side: const BorderSide(color: Color(0xFFD5D0C5)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        checkmarkColor: Colors.white,
+        selectedColor: teal,
+        showCheckmark: false,
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textoOscuro),
+        secondaryLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+        side: const BorderSide(color: bordeCalido),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 70,
+        indicatorColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith((estados) => IconThemeData(
+              size: 24,
+              color: estados.contains(WidgetState.selected) ? terracota : grisSuave,
+            )),
+        labelTextStyle: WidgetStateProperty.resolveWith((estados) => TextStyle(
+              fontSize: 11.5,
+              fontWeight: estados.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+              color: estados.contains(WidgetState.selected) ? terracota : grisSuave,
+            )),
       ),
       snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: teal),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(backgroundColor: crema, surfaceTintColor: Colors.transparent),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: teal,
+        selectionColor: durazno,
+        selectionHandleColor: teal,
+      ),
     );
   }
 }
@@ -139,6 +179,7 @@ class _MarcoState extends State<_Marco> {
 
   static const _pantallas = [
     PantallaExplorar(),
+    PantallaMapa(),
     PantallaParaTi(),
     PantallaReservas(),
     PantallaCuenta(),
@@ -148,20 +189,26 @@ class _MarcoState extends State<_Marco> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _indice, children: _pantallas),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _indice,
-        onDestinationSelected: (i) => setState(() => _indice = i),
-        backgroundColor: Colors.white,
-        indicatorColor: arena,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explorar'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Para ti'),
-          NavigationDestination(
-              icon: Icon(Icons.confirmation_number_outlined),
-              selectedIcon: Icon(Icons.confirmation_number),
-              label: 'Reservas'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Cuenta'),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: bordeCalido)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _indice,
+          onDestinationSelected: (i) => setState(() => _indice = i),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explorar'),
+            NavigationDestination(
+                icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: 'Mapa'),
+            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Para ti'),
+            NavigationDestination(
+                icon: Icon(Icons.confirmation_number_outlined),
+                selectedIcon: Icon(Icons.confirmation_number),
+                label: 'Reservas'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Cuenta'),
+          ],
+        ),
       ),
     );
   }
