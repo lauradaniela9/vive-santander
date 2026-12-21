@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vive_santander_movil/api.dart';
 import 'package:vive_santander_movil/main.dart';
+import 'package:vive_santander_movil/pantallas/para_ti.dart';
 import 'package:vive_santander_movil/util.dart';
 import 'package:vive_santander_movil/widgets/evento_tarjeta.dart';
 import 'package:vive_santander_movil/widgets/pin_evento.dart';
@@ -52,6 +53,27 @@ void main() {
     expect(find.text('18 cupos disponibles'), findsOneWidget);
     expect(find.text(r'$ 15.000'), findsOneWidget);
     expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('la pantalla Para ti muestra cabecera, intereses y ubicación', (tester) async {
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: Tema.guaneGo(),
+      home: const PantallaParaTi(),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Para ti'), findsOneWidget);
+    expect(find.text('HECHO PARA TI'), findsOneWidget);
+    expect(find.text('Tu próxima experiencia en Santander'), findsOneWidget);
+    expect(find.text('Tus intereses'), findsOneWidget);
+    expect(find.text('Usar mi ubicación'), findsOneWidget);
+    expect(find.text('Recomendados para ti'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

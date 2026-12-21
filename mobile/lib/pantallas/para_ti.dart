@@ -124,71 +124,250 @@ class _PantallaParaTiState extends State<PantallaParaTi> {
         child: RefreshIndicator(
           onRefresh: _cargar,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
-              const Text('HECHO PARA TI',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: azulClaro, letterSpacing: 1.4)),
-              const SizedBox(height: 4),
-              const Text('Tu próxima experiencia en Santander',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: azul, height: 1.15)),
-              const SizedBox(height: 6),
-              Text(
-                'Ordenamos la agenda según tus intereses, la cercanía y la fecha. Sin historiales raros: reglas claras de categoría, distancia y tiempo.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Para ti',
+                      style: TextStyle(
+                          fontSize: 30, fontWeight: FontWeight.w800, color: textoOscuro, letterSpacing: -0.6),
+                    ),
+                  ),
+                  _botonUbicacion(),
+                ],
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _usarUbicacion,
-                icon: const Icon(Icons.my_location, size: 18),
-                label: Text(_centro == null ? 'Usar mi ubicación' : 'Ubicación activa'),
-              ),
-              const SizedBox(height: 18),
-              const Text('Tus intereses', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: azul)),
-              const SizedBox(height: 2),
-              Text('Toca para activar o desactivar; las recomendaciones se recalculan al instante.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+              const SizedBox(height: 14),
+              _bienvenida(),
+              const SizedBox(height: 16),
+              _tarjetaIntereses(),
+              const SizedBox(height: 22),
+              _tituloRecomendados(),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _categorias
-                    .map((c) => FilterChip(
-                          label: Text(c.nombre),
-                          selected: _intereses.contains(c.slug),
-                          selectedColor: colorHex(c.color).withValues(alpha: .18),
-                          checkmarkColor: colorHex(c.color),
-                          onSelected: (_) => _alternarInteres(c.slug),
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 20),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(_error!, textAlign: TextAlign.center),
-                )
-              else if (_cargando)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_recomendaciones.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: Text('Aún no hay eventos próximos para recomendar.')),
-                )
-              else
-                ..._recomendaciones.map((e) => EventoTarjeta(
-                      evento: e,
-                      motivos: true,
-                      alTocar: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => PantallaDetalle(eventoId: e.id)))
-                          .then((_) => _cargar()),
-                    )),
+              ..._listaRecomendaciones(),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _botonUbicacion() {
+    final activo = _centro != null;
+    return OutlinedButton.icon(
+      onPressed: _usarUbicacion,
+      icon: Icon(Icons.my_location, size: 15, color: activo ? Colors.white : teal),
+      label: Text(
+        activo ? 'Ubicación activa' : 'Usar mi ubicación',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: activo ? Colors.white : teal),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: activo ? teal : Colors.white,
+        side: BorderSide(color: activo ? teal : bordeCalido),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: const Size(0, 38),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: const StadiumBorder(),
+      ),
+    );
+  }
+
+  Widget _bienvenida() {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFBDCC4), durazno],
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -10,
+            bottom: -16,
+            child: Icon(Icons.auto_awesome, size: 104, color: Colors.white.withValues(alpha: .4)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('HECHO PARA TI',
+                    style: TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: 1.4)),
+                const SizedBox(height: 6),
+                const Padding(
+                  padding: EdgeInsets.only(right: 28),
+                  child: Text(
+                    'Tu próxima experiencia en Santander',
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: textoOscuro,
+                        height: 1.15,
+                        letterSpacing: -0.4),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Text(
+                    'Ordenamos la agenda según tus intereses, la cercanía y la fecha. Sin historiales raros: reglas claras de categoría, distancia y tiempo.',
+                    style: TextStyle(fontSize: 13, color: grisTexto, height: 1.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjetaIntereses() {
+    final activos = _intereses.length;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
+                  child: const Icon(Icons.interests_outlined, size: 19, color: teal),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text('Tus intereses',
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: textoOscuro)),
+                ),
+                if (activos > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(20)),
+                    child: Text(activos == 1 ? '1 activo' : '$activos activos',
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: teal)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text('Toca para activar o desactivar; las recomendaciones se recalculan al instante.',
+                style: TextStyle(fontSize: 12, color: grisTexto, height: 1.4)),
+            if (_categorias.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _categorias.map(_chipInteres).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chipInteres(Categoria c) {
+    final elegido = _intereses.contains(c.slug);
+    return FilterChip(
+      label: Text(c.nombre),
+      selected: elegido,
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: elegido ? FontWeight.w700 : FontWeight.w600,
+        color: elegido ? Colors.white : textoOscuro,
+      ),
+      side: BorderSide(color: elegido ? teal : bordeCalido),
+      onSelected: (_) => _alternarInteres(c.slug),
+    );
+  }
+
+  Widget _tituloRecomendados() {
+    final total = _recomendaciones.length;
+    return Row(
+      children: [
+        const Expanded(
+          child: Text('Recomendados para ti',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
+        ),
+        if (!_cargando && _error == null && total > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(20)),
+            child: Text(total == 1 ? '1 plan' : '$total planes',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: teal)),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _listaRecomendaciones() {
+    if (_error != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28),
+          child: Column(
+            children: [
+              const Icon(Icons.cloud_off, size: 42, color: grisSuave),
+              const SizedBox(height: 12),
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _cargar, child: const Text('Reintentar')),
+            ],
+          ),
+        ),
+      ];
+    }
+    if (_cargando) {
+      return const [
+        Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: CircularProgressIndicator())),
+      ];
+    }
+    if (_recomendaciones.isEmpty) {
+      return [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 26),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: bordeCalido),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(16)),
+                child: const Icon(Icons.auto_awesome_outlined, size: 26, color: teal),
+              ),
+              const SizedBox(height: 12),
+              const Text('Aún no hay eventos próximos para recomendar.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: grisTexto, height: 1.4)),
+            ],
+          ),
+        ),
+      ];
+    }
+    return _recomendaciones
+        .map((e) => EventoTarjeta(
+              evento: e,
+              motivos: true,
+              alTocar: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => PantallaDetalle(eventoId: e.id)))
+                  .then((_) => _cargar()),
+            ))
+        .toList();
   }
 }
