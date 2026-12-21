@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vive_santander_movil/api.dart';
 import 'package:vive_santander_movil/main.dart';
 import 'package:vive_santander_movil/pantallas/para_ti.dart';
+import 'package:vive_santander_movil/pantallas/reservas.dart';
 import 'package:vive_santander_movil/util.dart';
 import 'package:vive_santander_movil/widgets/evento_tarjeta.dart';
 import 'package:vive_santander_movil/widgets/pin_evento.dart';
@@ -74,6 +75,23 @@ void main() {
     expect(find.text('Tus intereses'), findsOneWidget);
     expect(find.text('Usar mi ubicación'), findsOneWidget);
     expect(find.text('Recomendados para ti'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('la pantalla Reservas invita a ingresar sin sesión', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: Tema.guaneGo(),
+      home: const PantallaReservas(),
+    ));
+
+    expect(find.text('Mis reservas'), findsOneWidget);
+    expect(find.text('Ingresa para ver tus reservas'), findsOneWidget);
+    expect(find.text('Guarda tus códigos y administra tus cupos desde el teléfono.'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
