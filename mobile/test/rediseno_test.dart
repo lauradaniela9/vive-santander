@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vive_santander_movil/api.dart';
 import 'package:vive_santander_movil/main.dart';
+import 'package:vive_santander_movil/pantallas/como_llegar.dart';
 import 'package:vive_santander_movil/pantallas/cuenta.dart';
 import 'package:vive_santander_movil/pantallas/para_ti.dart';
 import 'package:vive_santander_movil/pantallas/reservas.dart';
@@ -110,6 +111,30 @@ void main() {
     expect(find.text('Tu cuenta en GuaneGo'), findsOneWidget);
     expect(find.textContaining('Crea una cuenta para reservar cupos'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Ingresar o crear cuenta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('la pantalla Cómo llegar muestra cabecera, evento, buscador y ayuda', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: Tema.guaneGo(),
+      home: PantallaComoLlegar(evento: _evento()),
+    ));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Cómo llegar'), findsOneWidget);
+    expect(find.text('Volver'), findsOneWidget);
+    expect(find.text('Parque principal'), findsOneWidget);
+    expect(find.text('Carrera 6 · San Gil'), findsOneWidget);
+    expect(find.text('Escribe una dirección, barrio o lugar'), findsOneWidget);
+    expect(find.text('Usar mi ubicación actual'), findsOneWidget);
+    expect(
+      find.text('Usa tu ubicación actual o busca una dirección para ver el recorrido hasta el evento.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

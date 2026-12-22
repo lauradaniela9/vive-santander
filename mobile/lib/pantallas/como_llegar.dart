@@ -187,108 +187,184 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Cómo llegar')),
-      body: Column(
-        children: [
-          _panel(),
-          Expanded(child: _mapaWidget()),
-        ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Row(
+                children: [
+                  _botonVolver(),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Cómo llegar',
+                      style: TextStyle(
+                          fontSize: 28, fontWeight: FontWeight.w800, color: textoOscuro, letterSpacing: -0.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _panel(),
+            Expanded(child: _mapaWidget()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _botonVolver() {
+    return Tooltip(
+      message: 'Volver',
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(side: BorderSide(color: bordeCalido)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).maybePop(),
+          child: const Padding(
+            padding: EdgeInsets.fromLTRB(14, 9, 18, 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.arrow_back, size: 18, color: textoOscuro),
+                SizedBox(width: 6),
+                Text('Volver', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textoOscuro)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _panel() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Material(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.event, size: 20, color: colorHex(_evento.categoriaColor)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_evento.lugar,
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: azul)),
-                    Text('${_evento.direccion} · ${_evento.municipio}',
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
-                  ],
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: bordeCalido),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
+                  child: const Icon(Icons.event_outlined, size: 19, color: teal),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_evento.lugar,
+                          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textoOscuro)),
+                      const SizedBox(height: 1),
+                      Text('${_evento.direccion} · ${_evento.municipio}',
+                          style: const TextStyle(fontSize: 12.5, color: grisTexto)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _origenCtrl,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _buscarDireccion(),
+              style: const TextStyle(fontSize: 15, color: textoOscuro),
+              decoration: InputDecoration(
+                hintText: 'Escribe una dirección, barrio o lugar',
+                prefixIcon: const Icon(Icons.trip_origin, size: 20, color: tealClaro),
+                suffixIcon: _buscandoLugares
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    : IconButton(
+                        icon: const Icon(Icons.search, color: teal),
+                        tooltip: 'Buscar dirección',
+                        onPressed: _buscarDireccion,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _cargando != null ? null : _usarMiUbicacion,
+                icon: const Icon(Icons.my_location, size: 18),
+                label: const Text('Usar mi ubicación actual'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+              ),
+            ),
+            if (_avisoLugares != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.info_outline, size: 15, color: grisSuave),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(_avisoLugares!,
+                        style: const TextStyle(fontSize: 12.5, color: grisTexto, height: 1.35)),
+                  ),
+                ],
+              ),
+            ],
+            if (_lugares.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 180),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: _lugares.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: bordeCalido),
+                  itemBuilder: (_, i) {
+                    final lugar = _lugares[i];
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                      leading: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(10)),
+                        child: const Icon(Icons.place_outlined, color: teal, size: 18),
+                      ),
+                      title: Text(lugar.nombre,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: textoOscuro)),
+                      subtitle: Text(
+                        lugar.direccion,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: grisTexto),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, size: 20, color: grisSuave),
+                      onTap: () => _elegirLugar(lugar),
+                    );
+                  },
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _origenCtrl,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _buscarDireccion(),
-            decoration: InputDecoration(
-              hintText: 'Escribe una dirección, barrio o lugar',
-              prefixIcon: const Icon(Icons.trip_origin, size: 20, color: azulClaro),
-              suffixIcon: _buscandoLugares
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : IconButton(
-                      icon: const Icon(Icons.search),
-                      tooltip: 'Buscar dirección',
-                      onPressed: _buscarDireccion,
-                    ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _cargando != null ? null : _usarMiUbicacion,
-              icon: const Icon(Icons.my_location, size: 18),
-              label: const Text('Usar mi ubicación actual'),
-            ),
-          ),
-          if (_avisoLugares != null) ...[
-            const SizedBox(height: 8),
-            Text(_avisoLugares!, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
           ],
-          if (_lugares.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: _lugares.length,
-                separatorBuilder: (_, _) => Divider(height: 1, color: Colors.grey.shade200),
-                itemBuilder: (_, i) {
-                  final lugar = _lugares[i];
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    visualDensity: VisualDensity.compact,
-                    leading: const Icon(Icons.place_outlined, color: azulClaro, size: 20),
-                    title: Text(lugar.nombre, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                      lugar.direccion,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-                    ),
-                    onTap: () => _elegirLugar(lugar),
-                  );
-                },
-              ),
-            ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -296,82 +372,88 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
   Widget _mapaWidget() {
     final ruta = _ruta;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Stack(
-          children: [
-            FlutterMap(
-              mapController: _mapa,
-              options: MapOptions(
-                initialCenter: _destino,
-                initialZoom: 14,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'co.edu.uts.vive_santander_movil',
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: Container(
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: bordeCalido),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              FlutterMap(
+                mapController: _mapa,
+                options: MapOptions(
+                  initialCenter: _destino,
+                  initialZoom: 14,
+                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
                 ),
-                if (ruta != null)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: ruta.puntos,
-                        strokeWidth: 5,
-                        color: azulClaro,
-                        borderStrokeWidth: 2,
-                        borderColor: Colors.white,
-                      ),
-                    ],
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'co.edu.uts.vive_santander_movil',
                   ),
-                MarkerLayer(
-                  markers: [
-                    if (_origen != null)
+                  if (ruta != null)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: ruta.puntos,
+                          strokeWidth: 5,
+                          color: tealClaro,
+                          borderStrokeWidth: 2,
+                          borderColor: Colors.white,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      if (_origen != null)
+                        Marker(
+                          point: _origen!,
+                          width: 40,
+                          height: 40,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: teal,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                            ),
+                            child: const Icon(Icons.my_location, color: Colors.white, size: 17),
+                          ),
+                        ),
                       Marker(
-                        point: _origen!,
-                        width: 40,
-                        height: 40,
+                        point: _destino,
+                        width: 42,
+                        height: 42,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: azul,
+                            color: colorHex(_evento.categoriaColor),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
                           ),
-                          child: const Icon(Icons.my_location, color: Colors.white, size: 17),
+                          child: const Icon(Icons.event, color: Colors.white, size: 18),
                         ),
                       ),
-                    Marker(
-                      point: _destino,
-                      width: 42,
-                      height: 42,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: colorHex(_evento.categoriaColor),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                        ),
-                        child: const Icon(Icons.event, color: Colors.white, size: 18),
-                      ),
-                    ),
-                  ],
-                ),
-                ExpandableAttributionLayer(
-                  initialExpansionDuration: Duration.zero,
-                  expandedBuilder: (context) => const Text('© OpenStreetMap contributors · Rutas: OSRM'),
-                ),
-              ],
-            ),
-            if (_cargando != null) Positioned.fill(child: _velo()),
-            if (ruta != null && _cargando == null)
-              Positioned(left: 10, right: 10, top: 10, child: _tarjetaRuta(ruta)),
-            if (_errorRuta != null && _cargando == null)
-              Positioned(left: 10, right: 10, top: 10, child: _tarjetaError()),
-            if (ruta == null && _errorRuta == null && _cargando == null)
-              Positioned(left: 10, right: 10, top: 10, child: _tarjetaAyuda()),
-          ],
+                    ],
+                  ),
+                  ExpandableAttributionLayer(
+                    initialExpansionDuration: Duration.zero,
+                    expandedBuilder: (context) => const Text('© OpenStreetMap contributors · Rutas: OSRM'),
+                  ),
+                ],
+              ),
+              if (_cargando != null) Positioned.fill(child: _velo()),
+              if (ruta != null && _cargando == null)
+                Positioned(left: 10, right: 10, top: 10, child: _tarjetaRuta(ruta)),
+              if (_errorRuta != null && _cargando == null)
+                Positioned(left: 10, right: 10, top: 10, child: _tarjetaError()),
+              if (ruta == null && _errorRuta == null && _cargando == null)
+                Positioned(left: 10, right: 10, top: 10, child: _tarjetaAyuda()),
+            ],
+          ),
         ),
       ),
     );
@@ -389,7 +471,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
               children: [
                 const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 const SizedBox(width: 12),
-                Text(_cargando!, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(_cargando!, style: const TextStyle(fontWeight: FontWeight.w600, color: textoOscuro)),
               ],
             ),
           ),
@@ -403,7 +485,12 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
     return _tarjeta(
       child: Row(
         children: [
-          const Icon(Icons.route, color: azulClaro),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
+            child: const Icon(Icons.route, size: 19, color: teal),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -414,14 +501,14 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                   yaCerca
                       ? 'Ya estás en el lugar del evento'
                       : '${distanciaRuta(ruta.distanciaMetros)} · ${duracionRuta(ruta.duracionSegundos)} en carro',
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: azul),
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: teal),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   'Desde: ${ruta.etiquetaOrigen}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                  style: const TextStyle(fontSize: 12, color: grisTexto),
                 ),
               ],
             ),
@@ -434,7 +521,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
   Widget _tarjetaError() {
     final puedeReintentar = _origen != null && _etiquetaOrigen != null;
     return _tarjeta(
-      borde: const Color(0xFFF1C6C2),
+      borde: rojo.withValues(alpha: .35),
       child: Row(
         children: [
           const Icon(Icons.error_outline, color: rojo, size: 20),
@@ -442,7 +529,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(_errorRuta!, style: const TextStyle(fontSize: 12.5, height: 1.3)),
+              child: Text(_errorRuta!, style: const TextStyle(fontSize: 12.5, height: 1.3, color: textoOscuro)),
             ),
           ),
           if (puedeReintentar) TextButton(onPressed: _reintentar, child: const Text('Reintentar')),
@@ -455,12 +542,12 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
     return _tarjeta(
       child: Row(
         children: [
-          const Icon(Icons.directions, color: azulClaro, size: 20),
+          const Icon(Icons.directions, color: tealClaro, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Usa tu ubicación actual o busca una dirección para ver el recorrido hasta el evento.',
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade800, height: 1.3),
+              style: const TextStyle(fontSize: 12.5, color: grisTexto, height: 1.3),
             ),
           ),
         ],
@@ -470,12 +557,12 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
 
   Widget _tarjeta({required Widget child, Color? borde}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: borde == null ? null : Border.all(color: borde),
-        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 2))],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borde ?? bordeCalido),
+        boxShadow: const [BoxShadow(color: Color(0x26213038), blurRadius: 12, offset: Offset(0, 4))],
       ),
       child: child,
     );
