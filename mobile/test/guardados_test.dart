@@ -30,6 +30,8 @@ void main() {
   testWidgets('Guardados invita a ingresar si no hay sesión', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PantallaGuardados()));
 
+    expect(find.text('Guardados'), findsOneWidget);
+    expect(find.text('Volver'), findsOneWidget);
     expect(find.text('Ingresa para ver tus guardados'), findsOneWidget);
     expect(find.text('Ingresar'), findsOneWidget);
   });

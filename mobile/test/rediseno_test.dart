@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vive_santander_movil/api.dart';
 import 'package:vive_santander_movil/main.dart';
+import 'package:vive_santander_movil/pantallas/cuenta.dart';
 import 'package:vive_santander_movil/pantallas/para_ti.dart';
 import 'package:vive_santander_movil/pantallas/reservas.dart';
 import 'package:vive_santander_movil/util.dart';
@@ -92,6 +93,23 @@ void main() {
     expect(find.text('Ingresa para ver tus reservas'), findsOneWidget);
     expect(find.text('Guarda tus códigos y administra tus cupos desde el teléfono.'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('la pantalla Cuenta invita a ingresar sin sesión', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: Tema.guaneGo(),
+      home: const PantallaCuenta(),
+    ));
+
+    expect(find.text('Mi cuenta'), findsOneWidget);
+    expect(find.text('Tu cuenta en GuaneGo'), findsOneWidget);
+    expect(find.textContaining('Crea una cuenta para reservar cupos'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Ingresar o crear cuenta'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
