@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../pantallas/entrar.dart';
 import '../sesion.dart';
+import '../util.dart';
 
 class BotonFavorito extends StatefulWidget {
   const BotonFavorito({super.key, required this.eventoId});
@@ -58,7 +59,7 @@ class _BotonFavoritoState extends State<BotonFavorito> {
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : Icon(
                   guardado ? Icons.favorite : Icons.favorite_border,
-                  color: guardado ? const Color(0xFFD64545) : Colors.grey.shade600,
+                  color: guardado ? terracota : grisSuave,
                 ),
         );
       },

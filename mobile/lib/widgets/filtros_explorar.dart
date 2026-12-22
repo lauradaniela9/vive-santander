@@ -69,10 +69,15 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
               child: Row(
                 children: [
                   const Expanded(
-                    child: Text('Filtros', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: azul)),
+                    child: Text('Filtros',
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: textoOscuro, letterSpacing: -0.3)),
                   ),
                   TextButton(
                     onPressed: _hayCambios ? _limpiar : null,
+                    style: TextButton.styleFrom(
+                      foregroundColor: teal,
+                      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
                     child: const Text('Limpiar'),
                   ),
                 ],
@@ -89,29 +94,18 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        ChoiceChip(
-                          label: const Text('Fecha'),
-                          selected: _orden == 'fecha',
-                          onSelected: (_) => setState(() => _orden = 'fecha'),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Menor precio'),
-                          selected: _orden == 'precio',
-                          onSelected: (_) => setState(() => _orden = 'precio'),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Más cercanos'),
-                          selected: _orden == 'distancia',
-                          onSelected: widget.hayUbicacion ? (_) => setState(() => _orden = 'distancia') : null,
-                        ),
+                        _chip('Fecha', _orden == 'fecha', () => setState(() => _orden = 'fecha')),
+                        _chip('Menor precio', _orden == 'precio', () => setState(() => _orden = 'precio')),
+                        _chip('Más cercanos', _orden == 'distancia',
+                            widget.hayUbicacion ? () => setState(() => _orden = 'distancia') : null),
                       ],
                     ),
                     if (!widget.hayUbicacion)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
                         child: Text(
                           'Para ordenar y filtrar por distancia, activa «Cerca de mí» en Explorar.',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                          style: TextStyle(fontSize: 12, color: grisTexto),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -120,16 +114,12 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        ChoiceChip(
-                          label: const Text('Todos'),
-                          selected: _municipio == null,
-                          onSelected: (_) => setState(() => _municipio = null),
-                        ),
+                        _chip('Todos', _municipio == null, () => setState(() => _municipio = null)),
                         ...widget.municipios.map(
-                          (m) => ChoiceChip(
-                            label: Text('${m.key} (${m.value})'),
-                            selected: _municipio == m.key,
-                            onSelected: (_) => setState(() => _municipio = _municipio == m.key ? null : m.key),
+                          (m) => _chip(
+                            '${m.key} (${m.value})',
+                            _municipio == m.key,
+                            () => setState(() => _municipio = _municipio == m.key ? null : m.key),
                           ),
                         ),
                       ],
@@ -141,13 +131,11 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                         spacing: 8,
                         runSpacing: 8,
                         children: _radios
-                            .map(
-                              (r) => ChoiceChip(
-                                label: Text(r == null ? 'Sin límite' : '${r.round()} km'),
-                                selected: _radio == r,
-                                onSelected: (_) => setState(() => _radio = r),
-                              ),
-                            )
+                            .map((r) => _chip(
+                                  r == null ? 'Sin límite' : '${r.round()} km',
+                                  _radio == r,
+                                  () => setState(() => _radio = r),
+                                ))
                             .toList(),
                       ),
                     ],
@@ -177,10 +165,27 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
     );
   }
 
+  Widget _chip(String texto, bool seleccionado, VoidCallback? alTocar) {
+    return ChoiceChip(
+      label: Text(texto),
+      selected: seleccionado,
+      onSelected: alTocar == null ? null : (_) => alTocar(),
+      showCheckmark: false,
+      backgroundColor: Colors.white,
+      selectedColor: teal,
+      side: BorderSide(color: seleccionado ? teal : bordeCalido),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: seleccionado ? FontWeight.w700 : FontWeight.w600,
+        color: seleccionado ? Colors.white : (alTocar == null ? grisSuave : textoOscuro),
+      ),
+    );
+  }
+
   Widget _titulo(String texto) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(texto, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: azul, letterSpacing: .3)),
+      child: Text(texto, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: teal, letterSpacing: .3)),
     );
   }
 }

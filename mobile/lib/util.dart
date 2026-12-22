@@ -9,11 +9,6 @@ const textoOscuro = Color(0xFF213038);
 const bordeCalido = Color(0xFFEEDCCB);
 const grisSuave = Color(0xFF7A8A8F);
 const grisTexto = Color(0xFF5B6B70);
-
-// Nombres anteriores que siguen usando las pantallas aún no rediseñadas.
-const azul = teal;
-const azulClaro = tealClaro;
-const acento = terracota;
 const arena = Color(0xFFFBEBDD);
 const verde = Color(0xFF1E7B4D);
 const rojo = Color(0xFFB3261E);

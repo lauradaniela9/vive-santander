@@ -86,7 +86,7 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: bordeCalido),
           ),
           child: Column(
@@ -95,19 +95,19 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
                 children: [
                   IconButton(
                     onPressed: () => _cambiarMes(-1),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Icons.chevron_left, color: teal),
                     tooltip: 'Mes anterior',
                   ),
                   Expanded(
                     child: Text(
                       mesYAnio(_mes),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: azul),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: teal),
                     ),
                   ),
                   IconButton(
                     onPressed: () => _cambiarMes(1),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Icons.chevron_right, color: teal),
                     tooltip: 'Mes siguiente',
                   ),
                 ],
@@ -117,7 +117,7 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
                     .map((d) => Expanded(
                           child: Center(
                             child: Text(d,
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.grey.shade600)),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: grisSuave)),
                           ),
                         ))
                     .toList(),
@@ -143,23 +143,23 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
                     ? 'No hay eventos para mostrar en el calendario.'
                     : 'No hay eventos en este mes con los filtros actuales.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade700),
+                style: const TextStyle(color: grisTexto, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.4),
               ),
             ),
           )
         else ...[
           Row(
             children: [
-              const Icon(Icons.event_note, size: 18, color: azulClaro),
+              const Icon(Icons.event_note, size: 18, color: tealClaro),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   fechaDia(_dia!),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: azul),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: teal),
                 ),
               ),
               Text('${delDia.length} evento${delDia.length == 1 ? '' : 's'}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                  style: const TextStyle(fontSize: 12, color: grisTexto)),
             ],
           ),
           const SizedBox(height: 8),
@@ -167,7 +167,8 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
-                child: Text('No hay eventos este día.', style: TextStyle(color: Colors.grey.shade700)),
+                child: Text('No hay eventos este día.',
+                    style: const TextStyle(color: grisTexto, fontSize: 13.5, fontWeight: FontWeight.w600)),
               ),
             )
           else
@@ -194,9 +195,9 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
           child: Container(
             height: 46,
             decoration: BoxDecoration(
-              color: seleccionado ? azul : (esHoy ? arena : null),
+              color: seleccionado ? teal : (esHoy ? durazno : null),
               borderRadius: BorderRadius.circular(10),
-              border: esHoy && !seleccionado ? Border.all(color: azulClaro) : null,
+              border: esHoy && !seleccionado ? Border.all(color: tealClaro) : null,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -206,7 +207,7 @@ class _CalendarioEventosState extends State<CalendarioEventos> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: eventos.isEmpty ? FontWeight.w500 : FontWeight.w800,
-                    color: seleccionado ? Colors.white : (eventos.isEmpty ? Colors.grey.shade600 : azul),
+                    color: seleccionado ? Colors.white : (eventos.isEmpty ? grisSuave : textoOscuro),
                   ),
                 ),
                 const SizedBox(height: 3),
