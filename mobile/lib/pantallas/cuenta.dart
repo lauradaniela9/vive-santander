@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../navegacion.dart';
 import '../sesion.dart';
 import '../util.dart';
 import 'entrar.dart';
@@ -75,10 +76,12 @@ class PantallaCuenta extends StatelessWidget {
                     ),
                   _fila(
                     icono: Icons.interests_outlined,
-                    titulo: 'Intereses',
+                    titulo: 'Intereses y preferencias',
                     subtitulo: usuario.preferencias.isEmpty
-                        ? 'Sin intereses marcados; configúralos en «Para ti».'
-                        : usuario.preferencias.join(', '),
+                        ? 'Sin intereses marcados; elígelos en «Para ti».'
+                        : usuario.preferencias.map(capitalizar).join(', '),
+                    chevron: true,
+                    alTocar: () => indiceTab.value = tabParaTi,
                   ),
                   _fila(
                     icono: Icons.favorite_border,
@@ -252,6 +255,24 @@ class PantallaCuenta extends StatelessWidget {
     return InkWell(onTap: alTocar, child: contenido);
   }
 
+  Widget _beneficio(IconData icono, String texto) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(10)),
+          child: Icon(icono, size: 17, color: teal),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(texto,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textoOscuro)),
+        ),
+      ],
+    );
+  }
+
   Widget _invitacion(BuildContext context) {
     return Scaffold(
       body: SafeArea(
@@ -293,6 +314,12 @@ class PantallaCuenta extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 13.5, color: grisTexto, height: 1.45),
                           ),
+                          const SizedBox(height: 18),
+                          _beneficio(Icons.confirmation_number_outlined, 'Reserva tu cupo en segundos'),
+                          const SizedBox(height: 8),
+                          _beneficio(Icons.favorite_border, 'Guarda tus eventos favoritos'),
+                          const SizedBox(height: 8),
+                          _beneficio(Icons.auto_awesome_outlined, 'Recomendaciones según tus intereses'),
                           const SizedBox(height: 20),
                           SizedBox(
                             width: double.infinity,

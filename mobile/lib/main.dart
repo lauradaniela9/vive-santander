@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'navegacion.dart';
 import 'pantallas/cuenta.dart';
 import 'pantallas/explorar.dart';
 import 'pantallas/mapa.dart';
@@ -175,8 +176,6 @@ class _Marco extends StatefulWidget {
 }
 
 class _MarcoState extends State<_Marco> {
-  int _indice = 0;
-
   static const _pantallas = [
     PantallaExplorar(),
     PantallaMapa(),
@@ -187,29 +186,37 @@ class _MarcoState extends State<_Marco> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _indice, children: _pantallas),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: bordeCalido)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _indice,
-          onDestinationSelected: (i) => setState(() => _indice = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explorar'),
-            NavigationDestination(
-                icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: 'Mapa'),
-            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Para ti'),
-            NavigationDestination(
-                icon: Icon(Icons.confirmation_number_outlined),
-                selectedIcon: Icon(Icons.confirmation_number),
-                label: 'Reservas'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Cuenta'),
-          ],
-        ),
-      ),
+    return ValueListenableBuilder<int>(
+      valueListenable: indiceTab,
+      builder: (context, indice, _) {
+        return Scaffold(
+          body: IndexedStack(index: indice, children: _pantallas),
+          bottomNavigationBar: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: bordeCalido)),
+            ),
+            child: NavigationBar(
+              selectedIndex: indice,
+              onDestinationSelected: (i) => indiceTab.value = i,
+              destinations: const [
+                NavigationDestination(
+                    icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Explorar'),
+                NavigationDestination(
+                    icon: Icon(Icons.location_on_outlined), selectedIcon: Icon(Icons.location_on), label: 'Mapa'),
+                NavigationDestination(
+                    icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Para ti'),
+                NavigationDestination(
+                    icon: Icon(Icons.confirmation_number_outlined),
+                    selectedIcon: Icon(Icons.confirmation_number),
+                    label: 'Reservas'),
+                NavigationDestination(
+                    icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Cuenta'),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

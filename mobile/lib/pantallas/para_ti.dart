@@ -29,7 +29,25 @@ class _PantallaParaTiState extends State<PantallaParaTi> {
   void initState() {
     super.initState();
     _intereses.addAll(Sesion.instancia.usuario?.preferencias ?? const []);
+    Sesion.instancia.addListener(_alCambiarSesion);
     _iniciar();
+  }
+
+  @override
+  void dispose() {
+    Sesion.instancia.removeListener(_alCambiarSesion);
+    super.dispose();
+  }
+
+  void _alCambiarSesion() {
+    final prefs = Sesion.instancia.usuario?.preferencias ?? const <String>[];
+    final cambiaron = prefs.length != _intereses.length || !prefs.every(_intereses.contains);
+    setState(() {
+      _intereses
+        ..clear()
+        ..addAll(prefs);
+    });
+    if (cambiaron) _cargar();
   }
 
   Future<void> _iniciar() async {
@@ -175,6 +193,8 @@ class _PantallaParaTiState extends State<PantallaParaTi> {
   }
 
   Widget _bienvenida() {
+    final nombre = Sesion.instancia.usuario?.nombre.trim().split(' ').first;
+    final saludo = (nombre == null || nombre.isEmpty) ? '' : 'Hola, $nombre. ';
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -217,7 +237,7 @@ class _PantallaParaTiState extends State<PantallaParaTi> {
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: Text(
-                    'Ordenamos la agenda según tus intereses, la cercanía y la fecha. Sin historiales raros: reglas claras de categoría, distancia y tiempo.',
+                    '${saludo}Ordenamos la agenda según tus intereses, la cercanía y la fecha. Sin historiales raros: reglas claras de categoría, distancia y tiempo.',
                     style: TextStyle(fontSize: 13, color: grisTexto, height: 1.45),
                   ),
                 ),

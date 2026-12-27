@@ -7,10 +7,12 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
+import '../widgets/boton_favorito.dart';
 import '../widgets/calendario_eventos.dart';
 import '../widgets/evento_tarjeta.dart';
 import '../widgets/filtros_explorar.dart';
 import '../widgets/mapa_eventos.dart';
+import '../widgets/portada_evento.dart';
 import 'detalle.dart';
 
 class PantallaExplorar extends StatefulWidget {
@@ -449,6 +451,10 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
         children: [
+          if (_eventos.isNotEmpty) ...[
+            _Destacado(evento: _eventos.first, alTocar: () => _abrir(_eventos.first)),
+            const SizedBox(height: 18),
+          ],
           if (_paraTi.isNotEmpty) ...[
             const Text('Para ti',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
@@ -498,15 +504,38 @@ class _TarjetaParaTi extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                height: 84,
+              SizedBox(
+                height: 90,
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                alignment: Alignment.topLeft,
-                decoration: const BoxDecoration(color: durazno),
-                child: const Text(
-                  'PARA TI',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PortadaEvento(evento: evento),
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .92),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'PARA TI',
+                          style: TextStyle(
+                              fontSize: 10.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Container(
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: BotonFavorito(eventoId: evento.id),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -542,6 +571,141 @@ class _TarjetaParaTi extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Destacado extends StatelessWidget {
+  const _Destacado({required this.evento, required this.alTocar});
+
+  final Evento evento;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final disponibles = evento.cuposDisponibles > 0;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: alTocar,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 168,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PortadaEvento(evento: evento),
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .94),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'DESTACADO',
+                        style: TextStyle(
+                            fontSize: 10.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .9),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Container(
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: BotonFavorito(eventoId: evento.id),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    evento.categoriaNombre.toUpperCase(),
+                    style: const TextStyle(
+                        fontSize: 10.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    evento.titulo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.18),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.event_outlined, size: 14, color: grisSuave),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          fechaCortaHora(evento.inicio),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: grisTexto),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      const Icon(Icons.place_outlined, size: 14, color: grisSuave),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          '${evento.lugar} · ${evento.municipio}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: grisTexto),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          disponibles ? '${evento.cuposDisponibles} cupos disponibles' : 'Sin cupos disponibles',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: disponibles ? FontWeight.w600 : FontWeight.w700,
+                              color: disponibles ? grisTexto : terracota),
+                        ),
+                      ),
+                      Text(
+                        precioCOP(evento.precio),
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w800, color: evento.precio > 0 ? teal : verde),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: const BoxDecoration(color: terracota, shape: BoxShape.circle),
+                        child: const Icon(Icons.arrow_forward, size: 16, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

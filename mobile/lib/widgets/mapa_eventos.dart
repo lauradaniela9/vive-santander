@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../api.dart';
 import 'pin_evento.dart';
+import 'portada_evento.dart';
 
 class MapaEventos extends StatelessWidget {
   const MapaEventos({super.key, required this.eventos, this.alTocar, this.altura = 260});
@@ -42,7 +43,7 @@ class MapaEventos extends StatelessWidget {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => alTocar?.call(e),
-                          child: const PinEvento(),
+                          child: PinEvento(icono: iconoCategoria(e.categoria)),
                         ),
                       ))
                   .toList(),

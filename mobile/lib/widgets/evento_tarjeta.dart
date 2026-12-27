@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../util.dart';
 import 'boton_favorito.dart';
+import 'portada_evento.dart';
 
 class EventoTarjeta extends StatelessWidget {
   const EventoTarjeta({super.key, required this.evento, required this.alTocar, this.motivos = false});
@@ -27,7 +28,11 @@ class EventoTarjeta extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _MiniaturaCategoria(nombre: evento.categoriaNombre),
+                  SizedBox(
+                    width: 86,
+                    height: 86,
+                    child: PortadaEvento(evento: evento, borderRadius: BorderRadius.circular(16)),
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -127,31 +132,6 @@ class EventoTarjeta extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniaturaCategoria extends StatelessWidget {
-  const _MiniaturaCategoria({required this.nombre});
-
-  final String nombre;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 74,
-      height: 74,
-      padding: const EdgeInsets.all(8),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(16)),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          nombre.toUpperCase(),
-          maxLines: 1,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .5),
         ),
       ),
     );

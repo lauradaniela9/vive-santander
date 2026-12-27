@@ -9,6 +9,7 @@ import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
 import '../widgets/pin_evento.dart';
+import '../widgets/portada_evento.dart';
 import 'detalle.dart';
 
 class PantallaMapa extends StatefulWidget {
@@ -187,6 +188,14 @@ class _PantallaMapaState extends State<PantallaMapa> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
+  Future<void> _centrarEnMiUbicacion() async {
+    if (_ubicacion != null) {
+      _mapa.move(_ubicacion!, 13.5);
+      return;
+    }
+    await _alternarCercaDeMi();
+  }
+
   void _alternarCategoria(String slug) {
     setState(() => _categoria = _categoria == slug ? null : slug);
     _cargarEventos();
@@ -217,7 +226,7 @@ class _PantallaMapaState extends State<PantallaMapa> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _seleccionado = e.id),
-          child: PinEvento(seleccionado: esSeleccionado),
+          child: PinEvento(seleccionado: esSeleccionado, icono: iconoCategoria(e.categoria)),
         ),
       ));
     }
@@ -398,6 +407,10 @@ class _PantallaMapaState extends State<PantallaMapa> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(padding: const EdgeInsets.only(bottom: 8), child: _botonUbicacion()),
+                ),
                 const Padding(
                   padding: EdgeInsets.only(left: 4, bottom: 6),
                   child: Text(
@@ -444,6 +457,31 @@ class _PantallaMapaState extends State<PantallaMapa> {
     );
   }
 
+  Widget _botonUbicacion() {
+    return Tooltip(
+      message: 'Centrar en mi ubicación',
+      child: Material(
+        color: Colors.white,
+        elevation: 2,
+        shadowColor: const Color(0x33000000),
+        shape: const CircleBorder(side: BorderSide(color: bordeCalido)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: _ubicando ? null : _centrarEnMiUbicacion,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: _ubicando
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4))
+                  : const Icon(Icons.my_location, size: 21, color: teal),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _tarjetaPrevia(Evento evento) {
     final detalle = <String>[
       fechaCortaHora(evento.inicio),
@@ -461,18 +499,36 @@ class _PantallaMapaState extends State<PantallaMapa> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            evento.titulo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textoOscuro),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            detalle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: grisTexto),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: PortadaEvento(evento: evento, borderRadius: BorderRadius.circular(14)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      evento.titulo,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.2),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      detalle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: grisTexto),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           SizedBox(

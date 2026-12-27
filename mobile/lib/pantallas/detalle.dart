@@ -5,6 +5,7 @@ import '../sesion.dart';
 import '../util.dart';
 import '../widgets/boton_favorito.dart';
 import '../widgets/mapa_eventos.dart';
+import '../widgets/portada_evento.dart';
 import 'como_llegar.dart';
 import 'entrar.dart';
 
@@ -228,13 +229,20 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
       child: SafeArea(
         bottom: false,
         child: SizedBox(
-          height: 192,
+          height: 200,
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              Positioned(
-                right: -18,
-                bottom: -26,
-                child: Icon(Icons.festival_outlined, size: 152, color: Colors.white.withValues(alpha: .4)),
+              PortadaEvento(evento: evento),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x24000000), Color(0x00000000), Color(0x55FFF6ED)],
+                    stops: [0, .5, 1],
+                  ),
+                ),
               ),
               Positioned(left: 16, top: 12, child: _botonVolver()),
               Positioned(

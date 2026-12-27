@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../navegacion.dart';
 import '../sesion.dart';
 import '../util.dart';
+import '../widgets/portada_evento.dart';
 import 'entrar.dart';
 
 class PantallaReservas extends StatefulWidget {
@@ -190,6 +192,12 @@ class _PantallaReservasState extends State<PantallaReservas> {
                 const Text('Todavía no tienes reservas. Explora la agenda y aparta tu cupo.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: grisTexto, height: 1.45)),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => indiceTab.value = tabExplorar,
+                  icon: const Icon(Icons.explore_outlined, size: 18),
+                  label: const Text('Explorar eventos'),
+                ),
               ],
             ),
           ),
@@ -243,38 +251,57 @@ class _PantallaReservasState extends State<PantallaReservas> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(color: colorHex(evento.categoriaColor), shape: BoxShape.circle),
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: PortadaEvento(evento: evento, borderRadius: BorderRadius.circular(14)),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    evento.categoriaNombre.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 10.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(color: colorHex(evento.categoriaColor), shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              evento.categoriaNombre.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 10.5, fontWeight: FontWeight.w800, color: terracota, letterSpacing: .8),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                            decoration: BoxDecoration(color: fondoEstado, borderRadius: BorderRadius.circular(20)),
+                            child: Text(estado,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colorEstado)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        evento.titulo,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textoPrincipal, height: 1.2),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: fondoEstado, borderRadius: BorderRadius.circular(20)),
-                  child: Text(estado, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: colorEstado)),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              evento.titulo,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: textoPrincipal, height: 1.2),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             _linea(Icons.place_outlined, '${evento.lugar} · ${evento.municipio}'),
             const SizedBox(height: 4),
             _linea(Icons.event_outlined, fechaLarga(evento.inicio)),
