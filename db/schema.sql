@@ -3,6 +3,7 @@
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 
+DROP TABLE IF EXISTS lugares_turisticos CASCADE;
 DROP TABLE IF EXISTS favoritos CASCADE;
 DROP TABLE IF EXISTS reservas CASCADE;
 DROP TABLE IF EXISTS eventos CASCADE;
@@ -81,3 +82,25 @@ CREATE TABLE favoritos (
     PRIMARY KEY (usuario_id, evento_id)
 );
 CREATE INDEX favoritos_evento_idx ON favoritos (evento_id);
+
+-- Promoción turística: atractivos de Santander con ubicación y fuente citada.
+CREATE TABLE lugares_turisticos (
+    id          serial PRIMARY KEY,
+    nombre      text NOT NULL,
+    descripcion text NOT NULL DEFAULT '',
+    municipio   text NOT NULL,
+    tematica    text NOT NULL DEFAULT 'naturaleza'
+                CHECK (tematica IN ('naturaleza', 'patrimonio', 'aventura', 'mirador')),
+    lat         double precision NOT NULL CHECK (lat BETWEEN -90 AND 90),
+    lng         double precision NOT NULL CHECK (lng BETWEEN -180 AND 180),
+    geog        geography(Point, 4326) GENERATED ALWAYS AS
+                (st_setsrid(st_makepoint(lng, lat), 4326)::geography) STORED,
+    imagen_url  text,
+    fuente      text NOT NULL,
+    fuente_url  text NOT NULL,
+    activo      boolean NOT NULL DEFAULT true,
+    creado_en   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX lugares_geog_idx ON lugares_turisticos USING gist (geog);
+CREATE UNIQUE INDEX lugares_nombre_municipio_uq
+    ON lugares_turisticos (lower(nombre), lower(municipio));

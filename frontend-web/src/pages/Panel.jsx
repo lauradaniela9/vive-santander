@@ -64,9 +64,14 @@ export default function Panel() {
           <h1>Hola, {usuario?.nombre.split(" ")[0]}</h1>
           <p>Publica eventos, controla cupos y revisa quién se ha inscrito.</p>
         </div>
-        <Link className="boton boton-primario" to="/panel/nuevo">
-          + Nuevo evento
-        </Link>
+        <div className="acciones-cabecera">
+          <Link className="boton boton-fantasma" to="/panel/lugares">
+            Lugares turísticos
+          </Link>
+          <Link className="boton boton-primario" to="/panel/nuevo">
+            + Nuevo evento
+          </Link>
+        </div>
       </div>
 
       {error && <div className="alerta alerta-error">{error}</div>}

@@ -8,7 +8,7 @@ La propuesta aprobada separa los dos tipos de usuario en dos prototipos:
 
 | Interfaz | Usuario | Qué hace | Tecnología | Carpeta |
 | --- | --- | --- | --- | --- |
-| Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes | React 18 + Vite | `frontend-web` |
+| Versión web (panel del organizador) | Organizador | Registrarse, iniciar sesión, crear, editar y deshabilitar sus eventos, ver las reservas que recibe y sus asistentes, y administrar el catálogo de lugares turísticos (registrar, editar, activar/desactivar y eliminar) | React 18 + Vite | `frontend-web` |
 | Aplicación móvil | Visitante | Registrarse, iniciar sesión, ver eventos en lista, mapa o calendario mensual, filtrarlos (categoría, municipio, radio, orden por fecha, precio o cercanía), recibir recomendaciones, guardar eventos favoritos, reservar y cancelar cupos y trazar la ruta hasta un evento desde su ubicación real o una dirección escrita | Flutter | `mobile` |
 
 Ambas interfaces consumen la misma API y la misma base de datos:
@@ -30,21 +30,23 @@ En el MVP el visitante no usa la versión web y el organizador no usa la aplicac
 | Reservas en línea | Móvil, Detalle y Reservas | Control de aforo transaccional, código único, cancelación |
 | Guardados | Móvil, Guardados | El visitante marca eventos con el corazón y los consulta después desde Mi cuenta |
 | Recomendaciones | Móvil, Para ti | Puntaje por categoría de interés + distancia + cercanía en el tiempo |
+| Promoción turística | Web, `/panel/lugares` · Móvil, Explorar y Mapa | Catálogo de lugares turísticos de Santander (naturaleza, patrimonio, aventura y mirador) con coordenadas y fuente citada; el organizador los registra, edita, oculta o elimina y el visitante los explora en carrusel, en el mapa y en su ficha |
 
 ## Estructura
 
 ```
 plataforma/
-├── db/schema.sql          esquema PostgreSQL + PostGIS (usuarios, eventos, reservas, favoritos)
+├── db/schema.sql          esquema PostgreSQL + PostGIS (usuarios, eventos, reservas, favoritos, lugares turísticos)
+├── db/actualizacion_lugares.sql  actualización idempotente: tabla lugares_turisticos + 14 lugares reales citados
 ├── backend/               API Express 4 + JWT + zod + pg
-│   ├── src/routes/        auth, eventos, reservas, recomendaciones, catálogo, favoritos
+│   ├── src/routes/        auth, eventos, reservas, recomendaciones, catálogo, favoritos, lugares
 │   └── scripts/seed.js    datos demo
 ├── frontend-web/          React 18 + Vite (solo organizadores)
-│   └── src/pages/         Inicio, Ingresar, Registro, Panel, EventoForm, Asistentes
+│   └── src/pages/         Inicio, Ingresar, Registro, Panel, EventoForm, Asistentes, Lugares, LugarForm
 ├── mobile/                Flutter (Android, iOS, web) + flutter_map (solo visitantes)
 │   ├── assets/portadas/   ilustraciones de portada por categoría (cultural, musical, …)
-│   ├── lib/pantallas/     Explorar, Mapa, Detalle, ParaTi, Reservas, Guardados, Cuenta
-│   └── lib/widgets/       tarjetas, pines del mapa, portada del evento, corazón de favoritos
+│   ├── lib/pantallas/     Explorar, Mapa, Detalle, Lugar, ParaTi, Reservas, Guardados, Cuenta
+│   └── lib/widgets/       tarjetas, pines del mapa, portada del evento, corazón de favoritos, lugar turístico
 └── .pgdata/               clúster PostgreSQL local (no versionado)
 ```
 
@@ -74,7 +76,9 @@ npm run db:esquema
 npm run seed
 ```
 
-`npm run seed` borra y vuelve a cargar los datos demo (6 categorías, 10 eventos, 4 usuarios, 4 reservas). No ejecutarlo si ya hay respuestas reales de la investigación.
+`npm run seed` borra y vuelve a cargar los datos demo (6 categorías, 10 eventos, 4 usuarios, 4 reservas y 14 lugares turísticos). No ejecutarlo si ya hay respuestas reales de la investigación.
+
+Si la base ya existía antes del módulo de lugares turísticos, ejecutar `db/actualizacion_lugares.sql` (local con `psql -h localhost -p 55433 -U postgres -d santander_eventos -f db/actualizacion_lugares.sql` o en el SQL Editor de Supabase). El script es idempotente: crea la tabla, sus índices y carga los 14 lugares solo si no existen.
 
 ## Aplicación móvil (Flutter)
 
@@ -96,9 +100,10 @@ También se puede lanzar desde la raíz con `npm run mobile` (abre la app en Chr
 - En **Explorar** también se puede cambiar entre lista, mapa y **calendario** (icono de calendario). El calendario muestra el mes con puntos de color en los días con eventos, permite moverse entre meses y, al tocar un día, lista los eventos de esa fecha respetando los filtros y la búsqueda activos.
 - En las tarjetas de evento y en el detalle, el corazón guarda el evento en **Guardados** (disponible en Mi cuenta). Sin sesión, el corazón lleva al ingreso; los eventos guardados se pueden abrir, reservar o quitar en cualquier momento.
 - La aplicación móvil usa la identidad visual **GuaneGo** (verde azulado, terracota y fondo crema) en todas sus pantallas: Explorar, la pestaña Mapa, el Detalle del evento, Entrar/Registro, Para ti, Reservas, Cuenta/Guardados, Cómo llegar, la hoja de filtros, el calendario y el corazón de favoritos. La hoja de filtros tiene título oscuro, chips blancos con borde cálido y en verde azulado con texto blanco al seleccionarse, y el botón terracota «Aplicar filtros»; el calendario marca el día seleccionado en verde azulado, el día de hoy en durazno con borde verde azulado y los días con eventos en texto oscuro; el corazón de Guardados es terracota cuando el evento está guardado y gris suave cuando no.
-- **Explorar** abre con la tarjeta «Destacado» del primer evento (portada grande, etiqueta «Destacado», corazón de Guardados, categoría, título, fecha, lugar, cupos y precio), sigue la sección «Para ti» con recomendaciones en carrusel con portada y corazón, y debajo «Próximos eventos» con tarjetas ilustradas; conserva el buscador, las categorías, el botón «Cerca de ti», los filtros, el cambio entre lista, mapa y calendario, y el corazón de Guardados.
+- **Explorar** abre con la tarjeta «Destacado» del primer evento (portada grande, etiqueta «Destacado», corazón de Guardados, categoría, título, fecha, lugar, cupos y precio), sigue la sección «Para ti» con recomendaciones en carrusel con portada y corazón, después la sección «Lugares turísticos» (título con píldora del número de lugares, subtítulo «Atractivos de Santander para sumar a tu plan» y carrusel horizontal de tarjetas con portada por temática, etiqueta de temática y municipio) y debajo «Próximos eventos» con tarjetas ilustradas; conserva el buscador, las categorías, el botón «Cerca de ti», los filtros, el cambio entre lista, mapa y calendario, y el corazón de Guardados. Si la búsqueda no tiene eventos, la sección de lugares sigue visible.
+- **Ficha del lugar turístico** (`PantallaLugar`): cabecera ilustrada con el botón «Volver», etiquetas de temática y municipio, título, distancia si se conoce, descripción, mapa OpenStreetMap con el pin verde del lugar, atribución «© colaboradores de OpenStreetMap», tarjeta «Datos del lugar» (municipio, temática, coordenadas y fuente citada con su enlace) y la nota de que horarios, acceso y tarifas pueden cambiar. Se abre desde una tarjeta del carrusel de Explorar o desde «Ver ficha» en el Mapa.
 - Cada evento se ilustra con una portada por categoría (cultural, musical, gastronómico, deportivo, turístico y artesanal) guardada en `mobile/assets/portadas/`. Si la API trae `imagen_url`, se muestra esa fotografía y, si no carga, vuelve la ilustración de la categoría. La misma portada aparece en las tarjetas de Explorar y Para ti, en los guardados, en el detalle, en la tarjeta inferior del mapa y como miniatura en Reservas.
-- La pestaña **Mapa** muestra los eventos con pines terracota que llevan el icono de su categoría (verde azulado el seleccionado) sobre OpenStreetMap, botón flotante «Centrar en mi ubicación», buscador «Buscar en el mapa», chips para filtrar a 10 km de tu ubicación, «Esta semana» y por categoría, y una tarjeta inferior con la portada, el título y el botón «Ver detalle» del evento seleccionado. La barra inferior mantiene Explorar, Mapa, Para ti, Reservas y Cuenta.
+- La pestaña **Mapa** muestra los eventos con pines terracota que llevan el icono de su categoría (verde azulado el seleccionado) sobre OpenStreetMap, botón flotante «Centrar en mi ubicación», buscador «Buscar en el mapa», chips para filtrar a 10 km de tu ubicación, «Esta semana», por categoría y **«Lugares turísticos»**, y una tarjeta inferior con la portada, el título y el botón «Ver detalle» del evento seleccionado. Con el chip «Lugares turísticos» activo se agregan los pines verdes de los lugares (con el icono de su temática), el buscador también filtra los lugares por nombre, municipio o descripción, la cámara encuadra eventos y lugares, y al tocar un pin de lugar la tarjeta inferior muestra su portada, temática, municipio, distancia y el botón «Ver ficha». La barra inferior mantiene Explorar, Mapa, Para ti, Reservas y Cuenta.
 - El **Detalle del evento** tiene cabecera con la portada del evento y un degradado suave, el botón «Volver» y el corazón de Guardados sobre la imagen, etiqueta de categoría en verde azulado, título, fecha, lugar y distancia; tarjeta «Cupos disponibles» con barra; descripción; tarjeta «Detalles del evento» (fecha y hora, termina, lugar y dirección, aforo y precio); mapa de ubicación con «Cómo llegar»; y barra inferior fija con el selector de personas («−» / «+»), el total, el botón «Reservar mi cupo» (o «Evento lleno») y la nota «La reserva no incluye pagos.».
 - **Entrar / Crear cuenta** muestra la marca GuaneGo, el título «Descubre los eventos de Santander», las píldoras «Entrar» y «Crear cuenta», los campos de ingreso o registro y, al crear la cuenta, los chips «¿Qué te interesa?» con las categorías reales de la API (se envían como preferencias para las recomendaciones). Conserva el aviso de que la app es solo para visitantes, las casillas de aviso de privacidad (Ley 1581 de 2012) y mayoría de edad, la cuenta de demostración y el botón fijo de ingreso o registro; la contraseña nueva pide mínimo 8 caracteres, igual que el servidor.
 - La pestaña **Para ti** tiene cabecera «Para ti» con el botón «Usar mi ubicación» / «Ubicación activa», tarjeta durazno «Hecho para ti» con el saludo «Hola, <nombre>.» cuando hay sesión, el título y la explicación de cómo se ordenan las recomendaciones, tarjeta «Tus intereses» con los chips de categorías (al tocarlos se recalculan las recomendaciones y, con sesión, se guardan como preferencias; al iniciar sesión se cargan los intereses guardados del visitante) y la sección «Recomendados para ti» con el número de planes y las tarjetas de eventos con su portada, sus motivos («Coincide con tus intereses», «Muy pronto», distancia) y el corazón de Guardados; conserva el deslizar para actualizar y los estados de carga, error con «Reintentar» y sin recomendaciones.
@@ -114,6 +119,7 @@ Para que la aplicación funcione fuera de la red local (datos móviles u otra Wi
    - Crear un proyecto en supabase.com y ejecutar en el editor SQL: `create extension if not exists postgis;`
    - Si la base ya existía antes de las casillas de privacidad, ejecutar también `db/actualizacion_privacidad.sql` en el SQL Editor (agrega las columnas de consentimiento y mayoría de edad).
    - Si la base ya existía antes de los eventos guardados, ejecutar también `db/actualizacion_favoritos.sql` en el SQL Editor (crea la tabla `favoritos`).
+   - Si la base ya existía antes de los lugares turísticos, ejecutar también `db/actualizacion_lugares.sql` en el SQL Editor (crea `lugares_turisticos` y carga los 14 lugares). En el despliegue normal de Render solo se publica `backend/`, por eso `seed.js` carga los lugares directamente y no depende de `db/`.
    - Copiar la cadena **Session pooler** (host `...pooler.supabase.com`, puerto `5432`).
    - Cargar el esquema y los datos demo desde el PC:
      ```bash
@@ -168,6 +174,13 @@ GET    /api/favoritos              eventos guardados del visitante
 POST   /api/favoritos/:eventoId    guardar evento (idempotente)
 DELETE /api/favoritos/:eventoId    quitar de guardados
 
+GET    /api/lugares                catálogo público activo; filtros: q, tematica, municipio, lat, lng, limite
+GET    /api/lugares/:id            detalle de un lugar
+GET    /api/mis-lugares            todos los lugares (organizador), incluidos los inactivos
+POST   /api/lugares                registrar lugar (organizador)
+PUT    /api/lugares/:id            editar o activar/desactivar lugar (organizador)
+DELETE /api/lugares/:id            eliminar lugar (organizador)
+
 GET    /api/recomendaciones        categorías + lat/lng opcionales
 GET    /api/categorias             categorías con conteo
 GET    /api/municipios             municipios con conteo
@@ -183,6 +196,7 @@ GET    /api/salud                  estado del servicio y de la base
 - **Seguridad**: contraseñas con bcrypt, JWT con secreto obligatorio (`JWT_SECRET`) y vigencia de 2 horas configurable con `JWT_EXPIRA`, validación con zod, consultas parametrizadas y control de propiedad en cada operación del organizador.
 - **Privacidad**: el registro exige aceptar el aviso de privacidad y confirmar la mayoría de edad; el consentimiento queda con fecha en `usuarios` (`acepta_privacidad`, `acepta_privacidad_en`, `mayor_edad`). El visitante puede eliminar su cuenta y sus datos desde la app (`DELETE /api/auth/perfil`, borrado en cascada). El inicio de sesión se bloquea 15 minutos tras 5 intentos fallidos. CORS solo admite orígenes locales y los declarados en `CORS_ORIGINS`.
 - **Separación por rol**: el panel web solo admite organizadores y la app solo visitantes; ambos validan el rol al iniciar sesión y al cargar una sesión guardada.
+- **Lugares turísticos**: tabla `lugares_turisticos` con `geography(Point,4326)` generada, índice GiST para distancias (`ST_Distance`) y unicidad por `(lower(nombre), lower(municipio))` para evitar duplicados. La temática se restringe a `naturaleza`, `patrimonio`, `aventura` o `mirador`. Cada lugar exige fuente y URL de la fuente: los 14 lugares iniciales (Barichara, Guane, Panachi, Mesa de los Santos, El Gallineral, Cascada de Juan Curí, Cerro del Santísimo, Girón, El Socorro, Zapatoca, Cueva del Nitro, Santurbán, Yariguíes y Ciénaga de San Silvestre) tienen coordenadas y descripción tomadas de Wikipedia u OpenStreetMap, con su enlace; son datos públicos citados de contexto, no datos primarios de la investigación. El catálogo es compartido: cualquier organizador autenticado puede registrar, editar, ocultar o eliminar lugares, y la app solo muestra los activos.
 - **Sin datos simulados de la investigación**: los 10 eventos y las cuentas son datos de demostración del producto, no respuestas de organizadores. Los datos primarios provienen del formulario publicado.
 
 ## Estado

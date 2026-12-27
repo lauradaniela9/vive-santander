@@ -8,9 +8,11 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
+import '../widgets/lugar_turistico.dart';
 import '../widgets/pin_evento.dart';
 import '../widgets/portada_evento.dart';
 import 'detalle.dart';
+import 'lugar.dart';
 
 class PantallaMapa extends StatefulWidget {
   const PantallaMapa({super.key});
@@ -24,14 +26,18 @@ class _PantallaMapaState extends State<PantallaMapa> {
   final _mapa = MapController();
   Timer? _debounce;
   List<Evento> _eventos = [];
+  List<LugarTuristico> _lugares = [];
   List<Categoria> _categorias = [];
   String? _categoria;
   bool _estaSemana = false;
+  bool _verLugares = false;
+  bool _cargandoLugares = false;
   LatLng? _ubicacion;
   bool _cargando = true;
   bool _ubicando = false;
   bool _listo = false;
   int? _seleccionado;
+  int? _lugarSeleccionado;
   String? _error;
 
   Api get _api => Sesion.instancia.api;
@@ -54,6 +60,13 @@ class _PantallaMapaState extends State<PantallaMapa> {
   Evento? get _eventoSeleccionado {
     for (final e in _eventos) {
       if (e.id == _seleccionado) return e;
+    }
+    return null;
+  }
+
+  LugarTuristico? get _lugarActual {
+    for (final l in _lugares) {
+      if (l.id == _lugarSeleccionado) return l;
     }
     return null;
   }
@@ -105,7 +118,8 @@ class _PantallaMapaState extends State<PantallaMapa> {
         _eventos = lista;
         _cargando = false;
         if (_seleccionado == null || !lista.any((e) => e.id == _seleccionado)) {
-          _seleccionado = lista.isEmpty ? null : lista.first.id;
+          final hayLugarSeleccionado = _verLugares && _lugarSeleccionado != null;
+          _seleccionado = hayLugarSeleccionado || lista.isEmpty ? null : lista.first.id;
         }
       });
       _ajustarCamara();
@@ -118,9 +132,41 @@ class _PantallaMapaState extends State<PantallaMapa> {
     }
   }
 
+  Future<void> _cargarLugares() async {
+    if (_cargandoLugares) return;
+    setState(() => _cargandoLugares = true);
+    try {
+      final query = <String, String>{};
+      final texto = _busqueda.text.trim();
+      if (texto.isNotEmpty) query['q'] = texto;
+      final datos = await _api.get('/lugares', query);
+      if (!mounted) return;
+      final lista = (datos['lugares'] as List)
+          .map((l) => LugarTuristico.desdeJson(Map<String, dynamic>.from(l as Map)))
+          .toList();
+      setState(() {
+        _lugares = lista;
+        if (_lugarSeleccionado != null && !lista.any((l) => l.id == _lugarSeleccionado)) {
+          _lugarSeleccionado = null;
+        }
+        if (_verLugares && _lugarSeleccionado == null && lista.isNotEmpty) {
+          _lugarSeleccionado = lista.first.id;
+          _seleccionado = null;
+        }
+      });
+    } catch (_) {
+      if (mounted) _avisar('No se pudieron cargar los lugares turísticos.');
+    } finally {
+      if (mounted) setState(() => _cargandoLugares = false);
+    }
+  }
+
   void _buscarConRetraso(String _) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), _cargarEventos);
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _cargarEventos();
+      if (_verLugares) _cargarLugares();
+    });
   }
 
   void _ajustarCamara() {
@@ -139,6 +185,8 @@ class _PantallaMapaState extends State<PantallaMapa> {
       if (!mounted || !_listo) return;
       final puntos = <LatLng>[
         for (final e in _eventos) LatLng(e.lat, e.lng),
+        if (_verLugares)
+          for (final l in _lugares) LatLng(l.lat, l.lng),
         ?_ubicacion,
       ];
       if (puntos.isEmpty) return;
@@ -206,10 +254,27 @@ class _PantallaMapaState extends State<PantallaMapa> {
     _cargarEventos();
   }
 
+  void _alternarLugares() {
+    final encender = !_verLugares;
+    setState(() {
+      _verLugares = encender;
+      if (!encender) _lugarSeleccionado = null;
+    });
+    if (encender) {
+      _cargarLugares().then((_) => _ajustarCamara());
+    } else {
+      _ajustarCamara();
+    }
+  }
+
   void _abrir(Evento evento) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => PantallaDetalle(eventoId: evento.id)))
         .then((_) => _cargarEventos());
+  }
+
+  void _abrirLugar(LugarTuristico lugar) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PantallaLugar(lugar: lugar)));
   }
 
   List<Marker> _marcadores({required bool seleccionados}) {
@@ -225,8 +290,39 @@ class _PantallaMapaState extends State<PantallaMapa> {
         alignment: Alignment.topCenter,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _seleccionado = e.id),
+          onTap: () => setState(() {
+            _seleccionado = e.id;
+            _lugarSeleccionado = null;
+          }),
           child: PinEvento(seleccionado: esSeleccionado, icono: iconoCategoria(e.categoria)),
+        ),
+      ));
+    }
+    return lista;
+  }
+
+  List<Marker> _marcadoresLugares({required bool seleccionados}) {
+    final lista = <Marker>[];
+    for (final l in _lugares) {
+      final esSeleccionado = l.id == _lugarSeleccionado;
+      if (esSeleccionado != seleccionados) continue;
+      final tamano = esSeleccionado ? 46.0 : 40.0;
+      lista.add(Marker(
+        point: LatLng(l.lat, l.lng),
+        width: tamano,
+        height: tamano,
+        alignment: Alignment.topCenter,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() {
+            _lugarSeleccionado = l.id;
+            _seleccionado = null;
+          }),
+          child: PinEvento(
+            seleccionado: esSeleccionado,
+            icono: iconoTematica(l.tematica),
+            color: verde,
+          ),
         ),
       ));
     }
@@ -236,7 +332,11 @@ class _PantallaMapaState extends State<PantallaMapa> {
   @override
   Widget build(BuildContext context) {
     final seleccionado = _eventoSeleccionado;
-    final sinResultados = !_cargando && _error == null && _eventos.isEmpty;
+    final lugarSeleccionado = _lugarActual;
+    final sinResultados = !_cargando &&
+        _error == null &&
+        _eventos.isEmpty &&
+        !(_verLugares && _lugares.isNotEmpty);
     return Scaffold(
       body: Stack(
         children: [
@@ -276,7 +376,10 @@ class _PantallaMapaState extends State<PantallaMapa> {
                     ),
                   ]),
                 if (_eventos.isNotEmpty) MarkerLayer(markers: _marcadores(seleccionados: false)),
+                if (_verLugares) MarkerLayer(markers: _marcadoresLugares(seleccionados: false)),
                 if (seleccionado != null) MarkerLayer(markers: _marcadores(seleccionados: true)),
+                if (_verLugares && lugarSeleccionado != null)
+                  MarkerLayer(markers: _marcadoresLugares(seleccionados: true)),
               ],
             ),
           ),
@@ -295,7 +398,10 @@ class _PantallaMapaState extends State<PantallaMapa> {
                     TextField(
                       controller: _busqueda,
                       onChanged: _buscarConRetraso,
-                      onSubmitted: (_) => _cargarEventos(),
+                      onSubmitted: (_) {
+                        _cargarEventos();
+                        if (_verLugares) _cargarLugares();
+                      },
                       textInputAction: TextInputAction.search,
                       decoration: const InputDecoration(
                         hintText: 'Buscar en el mapa',
@@ -320,6 +426,12 @@ class _PantallaMapaState extends State<PantallaMapa> {
                             ),
                           ),
                           _chip(texto: 'Esta semana', seleccionado: _estaSemana, alTocar: _alternarSemana),
+                          _chip(
+                            texto: 'Lugares turísticos',
+                            icono: Icons.attractions_outlined,
+                            seleccionado: _verLugares,
+                            alTocar: _alternarLugares,
+                          ),
                           ..._categorias.map((c) => _chip(
                                 texto: c.nombre,
                                 seleccionado: _categoria == c.slug,
@@ -333,7 +445,7 @@ class _PantallaMapaState extends State<PantallaMapa> {
               ),
             ),
           ),
-          if (_cargando)
+          if (_cargando || (_verLugares && _cargandoLugares))
             const Center(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -423,7 +535,10 @@ class _PantallaMapaState extends State<PantallaMapa> {
                     ),
                   ),
                 ),
-                if (seleccionado != null) _tarjetaPrevia(seleccionado),
+                if (seleccionado != null)
+                  _tarjetaPrevia(seleccionado)
+                else if (lugarSeleccionado != null)
+                  _tarjetaLugar(lugarSeleccionado),
               ],
             ),
           ),
@@ -478,6 +593,91 @@ class _PantallaMapaState extends State<PantallaMapa> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _tarjetaLugar(LugarTuristico lugar) {
+    final detalle = <String>[
+      nombreTematica(lugar.tematica),
+      lugar.municipio,
+      if (lugar.distanciaKm != null) distanciaTexto(lugar.distanciaKm),
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: bordeCalido),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: PortadaLugar(lugar: lugar, borderRadius: BorderRadius.circular(14)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: verde.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(iconoTematica(lugar.tematica), size: 12, color: verde),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Lugar turístico · ${nombreTematica(lugar.tematica)}',
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: verde),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      lugar.nombre,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.2),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      detalle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: grisTexto),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () => _abrirLugar(lugar),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: const Text('Ver ficha'),
+            ),
+          ),
+        ],
       ),
     );
   }

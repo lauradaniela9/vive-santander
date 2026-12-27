@@ -11,9 +11,11 @@ import '../widgets/boton_favorito.dart';
 import '../widgets/calendario_eventos.dart';
 import '../widgets/evento_tarjeta.dart';
 import '../widgets/filtros_explorar.dart';
+import '../widgets/lugar_turistico.dart';
 import '../widgets/mapa_eventos.dart';
 import '../widgets/portada_evento.dart';
 import 'detalle.dart';
+import 'lugar.dart';
 
 class PantallaExplorar extends StatefulWidget {
   const PantallaExplorar({super.key});
@@ -27,6 +29,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   Timer? _debounce;
   List<Evento> _eventos = [];
   List<Evento> _paraTi = [];
+  List<LugarTuristico> _lugares = [];
   List<Categoria> _categorias = [];
   List<MapEntry<String, int>> _municipios = [];
   String? _categoria;
@@ -47,6 +50,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     _cargarFiltros();
     _cargarEventos();
     _cargarParaTi();
+    _cargarLugares();
   }
 
   Future<void> _cargarFiltros() async {
@@ -143,7 +147,25 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
   }
 
   Future<void> _recargar() async {
-    await Future.wait([_cargarEventos(), _cargarParaTi()]);
+    await Future.wait([_cargarEventos(), _cargarParaTi(), _cargarLugares()]);
+  }
+
+  Future<void> _cargarLugares() async {
+    try {
+      final datos = await _api.get('/lugares');
+      if (!mounted) return;
+      setState(() {
+        _lugares = (datos['lugares'] as List)
+            .map((l) => LugarTuristico.desdeJson(Map<String, dynamic>.from(l as Map)))
+            .toList();
+      });
+    } catch (_) {
+      // Los lugares son una sección de promoción turística; si falla, la agenda sigue funcionando.
+    }
+  }
+
+  void _abrirLugar(LugarTuristico lugar) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PantallaLugar(lugar: lugar)));
   }
 
   void _buscarConRetraso(String _) {
@@ -404,6 +426,45 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
     );
   }
 
+  Widget _seccionLugares() {
+    if (_lugares.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text('Lugares turísticos',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: arena, borderRadius: BorderRadius.circular(20)),
+              child: Text(
+                '${_lugares.length}',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: terracota),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text('Atractivos de Santander para sumar a tu plan',
+            style: TextStyle(fontSize: 12.5, color: grisTexto)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemCount: _lugares.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => TarjetaLugar(lugar: _lugares[i], alTocar: () => _abrirLugar(_lugares[i])),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   Widget _contenido() {
     if (_error != null) {
       return Center(
@@ -426,10 +487,27 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_eventos.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32),
-          child: Text('No encontramos eventos con esos filtros.', textAlign: TextAlign.center),
+      if (_lugares.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 32),
+            child: Text('No encontramos eventos con esos filtros.', textAlign: TextAlign.center),
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: _recargar,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          children: [
+            const Text(
+              'No encontramos eventos con esos filtros.',
+              style: TextStyle(fontSize: 14.5, color: grisTexto),
+            ),
+            const SizedBox(height: 18),
+            _seccionLugares(),
+          ],
         ),
       );
     }
@@ -471,6 +549,7 @@ class _PantallaExplorarState extends State<PantallaExplorar> {
             ),
             const SizedBox(height: 16),
           ],
+          _seccionLugares(),
           const Text('Próximos eventos',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: textoOscuro)),
           const SizedBox(height: 10),

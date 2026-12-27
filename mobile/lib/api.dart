@@ -241,3 +241,48 @@ class Usuario {
 
   bool get esOrganizador => rol == 'organizador';
 }
+
+class LugarTuristico {
+  final int id;
+  final String nombre;
+  final String descripcion;
+  final String municipio;
+  final String tematica;
+  final double lat;
+  final double lng;
+  final String? imagenUrl;
+  final String fuente;
+  final String fuenteUrl;
+  final bool activo;
+  final double? distanciaKm;
+
+  const LugarTuristico({
+    required this.id,
+    required this.nombre,
+    required this.descripcion,
+    required this.municipio,
+    required this.tematica,
+    required this.lat,
+    required this.lng,
+    required this.imagenUrl,
+    required this.fuente,
+    required this.fuenteUrl,
+    required this.activo,
+    required this.distanciaKm,
+  });
+
+  factory LugarTuristico.desdeJson(Map<String, dynamic> j) => LugarTuristico(
+        id: (j['id'] as num).toInt(),
+        nombre: j['nombre'] as String,
+        descripcion: (j['descripcion'] ?? '') as String,
+        municipio: (j['municipio'] ?? '') as String,
+        tematica: (j['tematica'] ?? 'naturaleza') as String,
+        lat: (j['lat'] as num).toDouble(),
+        lng: (j['lng'] as num).toDouble(),
+        imagenUrl: j['imagen_url'] as String?,
+        fuente: (j['fuente'] ?? '') as String,
+        fuenteUrl: (j['fuente_url'] ?? '') as String,
+        activo: (j['activo'] ?? true) as bool,
+        distanciaKm: (j['distancia_km'] as num?)?.toDouble(),
+      );
+}

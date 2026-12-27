@@ -54,6 +54,9 @@ export default function Header() {
                 <NavLink to="/panel/nuevo" className={claseNav} onClick={() => setAbierto(false)}>
                   Nuevo evento
                 </NavLink>
+                <NavLink to="/panel/lugares" className={claseNav} onClick={() => setAbierto(false)}>
+                  Lugares
+                </NavLink>
               </>
             ) : (
               <a className="nav-enlace" href="#como-funciona" onClick={() => setAbierto(false)}>

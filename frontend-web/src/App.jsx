@@ -9,6 +9,8 @@ import Registro from "./pages/Registro.jsx";
 import Panel from "./pages/Panel.jsx";
 import EventoForm from "./pages/EventoForm.jsx";
 import Asistentes from "./pages/Asistentes.jsx";
+import Lugares from "./pages/Lugares.jsx";
+import LugarForm from "./pages/LugarForm.jsx";
 
 function ScrollArriba() {
   const { pathname } = useLocation();
@@ -88,6 +90,30 @@ export default function App() {
             element={
               <RutaPrivada>
                 <Asistentes />
+              </RutaPrivada>
+            }
+          />
+          <Route
+            path="/panel/lugares"
+            element={
+              <RutaPrivada>
+                <Lugares />
+              </RutaPrivada>
+            }
+          />
+          <Route
+            path="/panel/lugares/nuevo"
+            element={
+              <RutaPrivada>
+                <LugarForm />
+              </RutaPrivada>
+            }
+          />
+          <Route
+            path="/panel/lugares/:id"
+            element={
+              <RutaPrivada>
+                <LugarForm />
               </RutaPrivada>
             }
           />
