@@ -55,4 +55,31 @@ void main() {
       throwsA(isA<RutaError>()),
     );
   });
+
+  test('rutaDesdeOsrm adapta el mensaje cuando el destino es un lugar turístico', () {
+    expect(
+      () => rutaDesdeOsrm(
+        {'code': 'NoRoute', 'routes': []},
+        origen: const LatLng(6.63, -73.22),
+        destino: const LatLng(6.6361, -73.2236),
+        etiquetaOrigen: 'Origen',
+        destinoTexto: 'el lugar turístico',
+      ),
+      throwsA(
+        isA<RutaError>().having((e) => e.mensaje, 'mensaje', 'No se encontró una ruta por carretera hasta el lugar turístico.'),
+      ),
+    );
+    expect(
+      () => rutaDesdeOsrm(
+        {'code': 'Ok', 'routes': []},
+        origen: const LatLng(6.63, -73.22),
+        destino: const LatLng(6.6361, -73.2236),
+        etiquetaOrigen: 'Origen',
+        destinoTexto: 'el lugar turístico',
+      ),
+      throwsA(
+        isA<RutaError>().having((e) => e.mensaje, 'mensaje', 'No se encontró una ruta por carretera hasta el lugar turístico.'),
+      ),
+    );
+  });
 }

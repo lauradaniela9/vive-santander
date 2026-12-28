@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -6,17 +8,24 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import '../rutas.dart';
 import '../util.dart';
+import '../widgets/lugar_turistico.dart';
 
 class PantallaComoLlegar extends StatefulWidget {
-  const PantallaComoLlegar({super.key, required this.evento});
+  const PantallaComoLlegar({super.key, this.evento, this.lugar, this.calcularRuta = calcularRutaConTexto})
+      : assert((evento == null) != (lugar == null), 'Indica un evento o un lugar turístico, pero no ambos.');
 
-  final Evento evento;
+  final Evento? evento;
+  final LugarTuristico? lugar;
+  final CalculadoraRuta calcularRuta;
 
   @override
   State<PantallaComoLlegar> createState() => _PantallaComoLlegarState();
 }
 
 class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
+  static const _radioLlegada = 30.0;
+  static const _distanciaRecalculo = 60.0;
+
   final _mapa = MapController();
   final _origenCtrl = TextEditingController();
 
@@ -28,14 +37,53 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
   String? _errorRuta;
   String? _avisoLugares;
   bool _buscandoLugares = false;
+  bool _mapaListo = false;
+  bool _navegando = false;
+  bool _llegada = false;
+  bool _recalculando = false;
+  StreamSubscription<Position>? _posiciones;
   int _solicitud = 0;
   int _busqueda = 0;
 
-  Evento get _evento => widget.evento;
-  LatLng get _destino => LatLng(_evento.lat, _evento.lng);
+  bool get _esLugar => widget.lugar != null;
+
+  LatLng get _destino {
+    final lugar = widget.lugar;
+    if (lugar != null) return LatLng(lugar.lat, lugar.lng);
+    final evento = widget.evento!;
+    return LatLng(evento.lat, evento.lng);
+  }
+
+  String get _tituloDestino => widget.lugar?.nombre ?? widget.evento!.lugar;
+
+  String get _subtituloDestino {
+    final lugar = widget.lugar;
+    if (lugar != null) return '${nombreTematica(lugar.tematica)} · ${lugar.municipio}';
+    final evento = widget.evento!;
+    return '${evento.direccion} · ${evento.municipio}';
+  }
+
+  IconData get _iconoDestino {
+    final lugar = widget.lugar;
+    return lugar != null ? iconoTematica(lugar.tematica) : Icons.event_outlined;
+  }
+
+  IconData get _iconoMarcador {
+    final lugar = widget.lugar;
+    return lugar != null ? iconoTematica(lugar.tematica) : Icons.event;
+  }
+
+  Color get _colorDestino => widget.evento != null ? colorHex(widget.evento!.categoriaColor) : verde;
+
+  String get _nombreDestino => _esLugar ? 'el lugar turístico' : 'el evento';
+
+  String get _yaEnDestino => _esLugar ? 'Ya estás en el lugar' : 'Ya estás en el lugar del evento';
+
+  String get _tituloLlegada => _esLugar ? 'Has llegado al lugar' : 'Has llegado al evento';
 
   @override
   void dispose() {
+    _detenerSeguimiento();
     _mapa.dispose();
     _origenCtrl.dispose();
     super.dispose();
@@ -54,6 +102,34 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
     });
   }
 
+  Future<({LatLng? punto, String? error})> _obtenerUbicacion() async {
+    try {
+      final servicioActivo = await Geolocator.isLocationServiceEnabled();
+      if (!servicioActivo) {
+        return (punto: null, error: 'Activa la ubicación (GPS) de tu celular e inténtalo de nuevo.');
+      }
+      var permiso = await Geolocator.checkPermission();
+      if (permiso == LocationPermission.denied) {
+        permiso = await Geolocator.requestPermission();
+      }
+      if (permiso == LocationPermission.denied || permiso == LocationPermission.deniedForever) {
+        return (
+          punto: null,
+          error: 'Permiso de ubicación denegado. Actívalo en los ajustes del celular o escribe una dirección.',
+        );
+      }
+      final posicion = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)),
+      );
+      return (punto: LatLng(posicion.latitude, posicion.longitude), error: null);
+    } catch (_) {
+      return (
+        punto: null,
+        error: 'No se pudo obtener tu ubicación. Revisa que el GPS esté activo o escribe una dirección.',
+      );
+    }
+  }
+
   Future<void> _usarMiUbicacion() async {
     FocusScope.of(context).unfocus();
     final solicitud = ++_solicitud;
@@ -68,32 +144,14 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
       _avisoLugares = null;
       _buscandoLugares = false;
     });
-    try {
-      final servicioActivo = await Geolocator.isLocationServiceEnabled();
-      if (!mounted || solicitud != _solicitud) return;
-      if (!servicioActivo) {
-        _detener('Activa la ubicación (GPS) de tu celular e inténtalo de nuevo.');
-        return;
-      }
-      var permiso = await Geolocator.checkPermission();
-      if (!mounted || solicitud != _solicitud) return;
-      if (permiso == LocationPermission.denied) {
-        permiso = await Geolocator.requestPermission();
-        if (!mounted || solicitud != _solicitud) return;
-      }
-      if (permiso == LocationPermission.denied || permiso == LocationPermission.deniedForever) {
-        _detener('Permiso de ubicación denegado. Actívalo en los ajustes del celular o escribe una dirección.');
-        return;
-      }
-      final posicion = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 25)),
-      );
-      if (!mounted || solicitud != _solicitud) return;
-      await _trazar(LatLng(posicion.latitude, posicion.longitude), 'Tu ubicación actual');
-    } catch (_) {
-      if (!mounted || solicitud != _solicitud) return;
-      _detener('No se pudo obtener tu ubicación. Revisa que el GPS esté activo o escribe una dirección.');
+    final resultado = await _obtenerUbicacion();
+    if (!mounted || solicitud != _solicitud) return;
+    final punto = resultado.punto;
+    if (punto == null) {
+      _detener(resultado.error!);
+      return;
     }
+    await _trazar(punto, 'Tu ubicación actual');
   }
 
   Future<void> _buscarDireccion() async {
@@ -150,7 +208,12 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
       _cargando = 'Calculando recorrido…';
     });
     try {
-      final ruta = await calcularRuta(origen: origen, destino: _destino, etiquetaOrigen: etiqueta);
+      final ruta = await widget.calcularRuta(
+        origen: origen,
+        destino: _destino,
+        etiquetaOrigen: etiqueta,
+        destinoTexto: _nombreDestino,
+      );
       if (!mounted || solicitud != _solicitud) return;
       setState(() {
         _ruta = ruta;
@@ -166,6 +229,165 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
     }
   }
 
+  Future<void> _iniciarRuta() async {
+    if (_ruta == null || _navegando || _cargando != null) return;
+    FocusScope.of(context).unfocus();
+    final solicitud = ++_solicitud;
+    _busqueda++;
+    setState(() {
+      _cargando = 'Iniciando ruta…';
+      _errorRuta = null;
+      _lugares = const [];
+      _avisoLugares = null;
+      _buscandoLugares = false;
+    });
+    final resultado = await _obtenerUbicacion();
+    if (!mounted || solicitud != _solicitud) return;
+    final origen = resultado.punto;
+    if (origen == null) {
+      setState(() => _cargando = null);
+      _avisar(resultado.error!);
+      return;
+    }
+    final cerca = _distanciaAlDestino(origen) <= _radioLlegada;
+    Ruta? ruta;
+    if (!cerca) {
+      try {
+        ruta = await widget.calcularRuta(
+          origen: origen,
+          destino: _destino,
+          etiquetaOrigen: 'Tu ubicación actual',
+          destinoTexto: _nombreDestino,
+        );
+      } on RutaError catch (e) {
+        if (!mounted || solicitud != _solicitud) return;
+        setState(() => _cargando = null);
+        _avisar(e.mensaje);
+        return;
+      } catch (_) {
+        if (!mounted || solicitud != _solicitud) return;
+        setState(() => _cargando = null);
+        _avisar('No se pudo iniciar la ruta. Revisa tu conexión e inténtalo de nuevo.');
+        return;
+      }
+      if (!mounted || solicitud != _solicitud) return;
+    }
+    _origenCtrl.clear();
+    setState(() {
+      _cargando = null;
+      _origen = origen;
+      _etiquetaOrigen = 'Tu ubicación actual';
+      if (ruta != null) _ruta = ruta;
+      _navegando = !cerca;
+      _llegada = cerca;
+    });
+    _seguirUsuario(origen);
+    if (_navegando) _escucharPosicion();
+  }
+
+  void _escucharPosicion() {
+    _detenerSeguimiento();
+    _posiciones = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 15),
+    ).listen(_alMoverme, onError: (_) => _senalPerdida());
+  }
+
+  void _detenerSeguimiento() {
+    _posiciones?.cancel();
+    _posiciones = null;
+    _recalculando = false;
+  }
+
+  void _senalPerdida() {
+    _detenerSeguimiento();
+    if (!mounted || !_navegando) return;
+    _avisar('La señal de ubicación está inestable. Seguimos intentando.');
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (mounted && _navegando && _posiciones == null) _escucharPosicion();
+    });
+  }
+
+  void _alMoverme(Position posicion) {
+    if (!mounted || !_navegando) return;
+    final punto = LatLng(posicion.latitude, posicion.longitude);
+    if (_distanciaAlDestino(punto) <= _radioLlegada) {
+      _llegar(punto);
+      return;
+    }
+    final ruta = _ruta;
+    final movido = ruta == null ||
+        Geolocator.distanceBetween(punto.latitude, punto.longitude, ruta.origen.latitude, ruta.origen.longitude) >
+            _distanciaRecalculo;
+    setState(() {
+      _origen = punto;
+      _etiquetaOrigen = 'Tu ubicación actual';
+    });
+    _seguirUsuario(punto);
+    if (movido) _recalcularRuta(punto);
+  }
+
+  Future<void> _recalcularRuta(LatLng origen) async {
+    if (_recalculando) return;
+    _recalculando = true;
+    final solicitud = ++_solicitud;
+    try {
+      final ruta = await widget.calcularRuta(
+        origen: origen,
+        destino: _destino,
+        etiquetaOrigen: 'Tu ubicación actual',
+        destinoTexto: _nombreDestino,
+      );
+      if (!mounted || solicitud != _solicitud || !_navegando) return;
+      setState(() => _ruta = ruta);
+      if (ruta.distanciaMetros <= _radioLlegada) _llegar(origen);
+    } catch (_) {
+      // Se conserva la ruta anterior; el siguiente movimiento vuelve a intentar el cálculo.
+    } finally {
+      _recalculando = false;
+    }
+  }
+
+  void _llegar(LatLng punto) {
+    _detenerSeguimiento();
+    if (!mounted) return;
+    setState(() {
+      _origen = punto;
+      _etiquetaOrigen = 'Tu ubicación actual';
+      _navegando = false;
+      _llegada = true;
+      _cargando = null;
+    });
+    _seguirUsuario(punto);
+  }
+
+  void _finalizarRuta() {
+    _detenerSeguimiento();
+    if (!mounted) return;
+    setState(() {
+      final llego = _llegada;
+      _navegando = false;
+      _llegada = false;
+      _cargando = null;
+      if (llego) {
+        _ruta = null;
+        _origen = null;
+        _etiquetaOrigen = null;
+        _origenCtrl.clear();
+      }
+    });
+  }
+
+  double _distanciaAlDestino(LatLng punto) =>
+      Geolocator.distanceBetween(punto.latitude, punto.longitude, _destino.latitude, _destino.longitude);
+
+  void _seguirUsuario(LatLng punto) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mapaListo) return;
+      final zoom = _mapa.camera.zoom;
+      _mapa.move(punto, zoom < 16 ? 16 : zoom);
+    });
+  }
+
   void _reintentar() {
     final origen = _origen;
     final etiqueta = _etiquetaOrigen;
@@ -175,7 +397,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
 
   void _encuadrar(List<LatLng> puntos) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || !_mapaListo) return;
       _mapa.fitCamera(CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(puntos),
         padding: const EdgeInsets.all(48),
@@ -186,6 +408,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
 
   @override
   Widget build(BuildContext context) {
+    final titulo = _navegando ? 'En ruta' : _llegada ? 'Llegaste' : 'Cómo llegar';
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -196,18 +419,20 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                 children: [
                   _botonVolver(),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Cómo llegar',
-                      style: TextStyle(
+                      titulo,
+                      style: const TextStyle(
                           fontSize: 28, fontWeight: FontWeight.w800, color: textoOscuro, letterSpacing: -0.5),
                     ),
                   ),
                 ],
               ),
             ),
-            _panel(),
+            if (!_navegando && !_llegada) _panel(),
             Expanded(child: _mapaWidget()),
+            if (_navegando) _panelNavegacion(),
+            if (_llegada) _panelLlegada(),
           ],
         ),
       ),
@@ -261,17 +486,17 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
-                  child: const Icon(Icons.event_outlined, size: 19, color: teal),
+                  child: Icon(_iconoDestino, size: 19, color: teal),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_evento.lugar,
+                      Text(_tituloDestino,
                           style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: textoOscuro)),
                       const SizedBox(height: 1),
-                      Text('${_evento.direccion} · ${_evento.municipio}',
+                      Text(_subtituloDestino,
                           style: const TextStyle(fontSize: 12.5, color: grisTexto)),
                     ],
                   ),
@@ -369,8 +594,125 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
     );
   }
 
+  Widget _panelNavegacion() {
+    final ruta = _ruta;
+    final restante = ruta != null
+        ? '${distanciaRuta(ruta.distanciaMetros)} · ${duracionRuta(ruta.duracionSegundos)} en carro'
+        : 'Calculando recorrido…';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: bordeCalido),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: teal, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.navigation, size: 20, color: Colors.white),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('EN RUTA',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: teal, letterSpacing: .8)),
+                    const SizedBox(height: 2),
+                    Text(restante,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textoOscuro)),
+                    const SizedBox(height: 1),
+                    Text('Hasta $_tituloDestino',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, color: grisTexto)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: _finalizarRuta,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: const Text('Finalizar'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _panelLlegada() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: bordeCalido),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: verde.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.flag, size: 20, color: verde),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_tituloLlegada,
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: verde)),
+                    const SizedBox(height: 1),
+                    Text(_tituloDestino,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textoOscuro)),
+                    Text(_subtituloDestino,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: grisTexto)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _finalizarRuta,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: const Text('Finalizar'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mapaWidget() {
     final ruta = _ruta;
+    final mostrarTarjetas = !_navegando && !_llegada;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: Container(
@@ -387,6 +729,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                 options: MapOptions(
                   initialCenter: _destino,
                   initialZoom: 14,
+                  onMapReady: () => _mapaListo = true,
                   interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
                 ),
                 children: [
@@ -420,7 +763,8 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                               border: Border.all(color: Colors.white, width: 3),
                               boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
                             ),
-                            child: const Icon(Icons.my_location, color: Colors.white, size: 17),
+                            child: Icon(_navegando ? Icons.navigation : Icons.my_location,
+                                color: Colors.white, size: 17),
                           ),
                         ),
                       Marker(
@@ -429,12 +773,12 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                         height: 42,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: colorHex(_evento.categoriaColor),
+                            color: _colorDestino,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
                           ),
-                          child: const Icon(Icons.event, color: Colors.white, size: 18),
+                          child: Icon(_iconoMarcador, color: Colors.white, size: 18),
                         ),
                       ),
                     ],
@@ -446,12 +790,14 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
                 ],
               ),
               if (_cargando != null) Positioned.fill(child: _velo()),
-              if (ruta != null && _cargando == null)
-                Positioned(left: 10, right: 10, top: 10, child: _tarjetaRuta(ruta)),
-              if (_errorRuta != null && _cargando == null)
-                Positioned(left: 10, right: 10, top: 10, child: _tarjetaError()),
-              if (ruta == null && _errorRuta == null && _cargando == null)
-                Positioned(left: 10, right: 10, top: 10, child: _tarjetaAyuda()),
+              if (mostrarTarjetas) ...[
+                if (ruta != null && _cargando == null)
+                  Positioned(left: 10, right: 10, top: 10, child: _tarjetaRuta(ruta)),
+                if (_errorRuta != null && _cargando == null)
+                  Positioned(left: 10, right: 10, top: 10, child: _tarjetaError()),
+                if (ruta == null && _errorRuta == null && _cargando == null)
+                  Positioned(left: 10, right: 10, top: 10, child: _tarjetaAyuda()),
+              ],
             ],
           ),
         ),
@@ -483,36 +829,53 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
   Widget _tarjetaRuta(Ruta ruta) {
     final yaCerca = ruta.distanciaMetros < 25;
     return _tarjeta(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
-            child: const Icon(Icons.route, size: 19, color: teal),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: durazno, borderRadius: BorderRadius.circular(11)),
+                child: const Icon(Icons.route, size: 19, color: teal),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      yaCerca
+                          ? _yaEnDestino
+                          : '${distanciaRuta(ruta.distanciaMetros)} · ${duracionRuta(ruta.duracionSegundos)} en carro',
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: teal),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Desde: ${ruta.etiquetaOrigen}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: grisTexto),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  yaCerca
-                      ? 'Ya estás en el lugar del evento'
-                      : '${distanciaRuta(ruta.distanciaMetros)} · ${duracionRuta(ruta.duracionSegundos)} en carro',
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: teal),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Desde: ${ruta.etiquetaOrigen}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: grisTexto),
-                ),
-              ],
+          if (!yaCerca) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: _cargando == null ? _iniciarRuta : null,
+              icon: const Icon(Icons.navigation, size: 18),
+              label: const Text('Iniciar ruta'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -546,7 +909,7 @@ class _PantallaComoLlegarState extends State<PantallaComoLlegar> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Usa tu ubicación actual o busca una dirección para ver el recorrido hasta el evento.',
+              'Usa tu ubicación actual o busca una dirección para ver el recorrido hasta $_nombreDestino.',
               style: const TextStyle(fontSize: 12.5, color: grisTexto, height: 1.3),
             ),
           ),

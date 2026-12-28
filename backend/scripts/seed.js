@@ -1,6 +1,7 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { query, closePool, withTransaction } from "../src/db.js";
+import { EVENTOS_SANTANDER, LUGARES_SANTANDER } from "./catalogo_santander.js";
 
 const CATEGORIAS = [
   ["cultural", "Cultural", "#7C3AED"],
@@ -29,7 +30,7 @@ function finDe(inicio, horas) {
   return new Date(inicio.getTime() + horas * 3600 * 1000);
 }
 
-const EVENTOS = [
+const EVENTOS_DEMO = [
   {
     titulo: "Festival de Música de Cuerdas",
     descripcion:
@@ -200,7 +201,7 @@ const RESERVAS = [
 ];
 
 // Sitios reales de Santander con fuente pública citada (Wikipedia / OpenStreetMap).
-const LUGARES = [
+const LUGARES_BASE = [
   ["Centro histórico de Barichara", "Pueblo Patrimonio de Colombia, reconocido por sus calles empedradas y su arquitectura colonial de finales del siglo XVIII; su centro histórico fue declarado Monumento Nacional en 1978.", "Barichara", "patrimonio", 6.63611111, -73.22361111, "Wikipedia", "https://es.wikipedia.org/wiki/Barichara"],
   ["Guane", "Antiguo poblado de los indígenas guane, a unos 9 km de Barichara; conserva su iglesia, su museo arqueológico y el final del Camino Real.", "Barichara", "patrimonio", 6.6780447, -73.2400772, "OpenStreetMap", "https://www.openstreetmap.org/way/422468097"],
   ["Parque Nacional del Chicamocha (Panachi)", "Parque temático junto al cañón del Chicamocha, con teleférico, miradores y actividades de aventura como parapente y canopy.", "Aratoca", "aventura", 6.7906569, -73.0035709, "OpenStreetMap", "https://www.openstreetmap.org/way/1420267104"],
@@ -216,6 +217,9 @@ const LUGARES = [
   ["Parque Nacional Natural Serranía de los Yariguíes", "Parque nacional natural de cerca de 500.000 hectáreas de bosque húmedo y sabanas en la Cordillera Oriental, hábitat de gran diversidad de aves y mamíferos.", "Simacota", "naturaleza", 6.55, -73.4333, "Wikipedia", "https://es.wikipedia.org/wiki/Parque_nacional_natural_Serran%C3%ADa_de_los_Yarigu%C3%ADes"],
   ["Ciénaga de San Silvestre", "Espejo de agua y humedal del Magdalena Medio junto a Barrancabermeja, con aves, pescadores y paseos en lancha.", "Barrancabermeja", "naturaleza", 7.0943879, -73.809649, "OpenStreetMap", "https://www.openstreetmap.org/relation/1911712"],
 ];
+
+const EVENTOS = [...EVENTOS_DEMO, ...EVENTOS_SANTANDER];
+const LUGARES = [...LUGARES_BASE, ...LUGARES_SANTANDER];
 
 async function main() {
   const hash = await bcrypt.hash("Demo1234", 10);

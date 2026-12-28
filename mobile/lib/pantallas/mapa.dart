@@ -11,6 +11,7 @@ import '../util.dart';
 import '../widgets/lugar_turistico.dart';
 import '../widgets/pin_evento.dart';
 import '../widgets/portada_evento.dart';
+import 'como_llegar.dart';
 import 'detalle.dart';
 import 'lugar.dart';
 
@@ -275,6 +276,14 @@ class _PantallaMapaState extends State<PantallaMapa> {
 
   void _abrirLugar(LugarTuristico lugar) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => PantallaLugar(lugar: lugar)));
+  }
+
+  void _iniciarRutaEvento(Evento evento) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PantallaComoLlegar(evento: evento)));
+  }
+
+  void _iniciarRutaLugar(LugarTuristico lugar) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PantallaComoLlegar(lugar: lugar)));
   }
 
   List<Marker> _marcadores({required bool seleccionados}) {
@@ -666,16 +675,33 @@ class _PantallaMapaState extends State<PantallaMapa> {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => _abrirLugar(lugar),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(46),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _iniciarRutaLugar(lugar),
+                  icon: const Icon(Icons.navigation, size: 17),
+                  label: const Text('Iniciar ruta'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
               ),
-              child: const Text('Ver ficha'),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => _abrirLugar(lugar),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text('Ver ficha'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -731,16 +757,33 @@ class _PantallaMapaState extends State<PantallaMapa> {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () => _abrir(evento),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(46),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _iniciarRutaEvento(evento),
+                  icon: const Icon(Icons.navigation, size: 17),
+                  label: const Text('Iniciar ruta'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
               ),
-              child: const Text('Ver detalle'),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => _abrir(evento),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text('Ver detalle'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

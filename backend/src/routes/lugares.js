@@ -66,7 +66,7 @@ router.get(
       ? `, ROUND((ST_Distance(l.geog, ${punto}) / 1000)::numeric, 1) AS distancia_km`
       : ", NULL::numeric AS distancia_km";
     const orden = punto ? "distancia_km ASC NULLS LAST, l.nombre ASC" : "l.nombre ASC";
-    const limite = Math.min(Math.max(Number(req.query.limite) || 60, 1), 100);
+    const limite = Math.min(Math.max(Number(req.query.limite) || 200, 1), 300);
 
     const { rows } = await query(
       `${SELECT_LUGAR.replace("FROM lugares_turisticos l", `${distancia} FROM lugares_turisticos l`)}

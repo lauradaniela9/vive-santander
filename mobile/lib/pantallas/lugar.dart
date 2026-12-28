@@ -6,6 +6,7 @@ import '../api.dart';
 import '../util.dart';
 import '../widgets/lugar_turistico.dart';
 import '../widgets/pin_evento.dart';
+import 'como_llegar.dart';
 
 class PantallaLugar extends StatelessWidget {
   const PantallaLugar({super.key, required this.lugar});
@@ -98,6 +99,18 @@ class PantallaLugar extends StatelessWidget {
                 const Text(
                   '© colaboradores de OpenStreetMap',
                   style: TextStyle(fontSize: 11.5, color: grisSuave, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => PantallaComoLlegar(lugar: lugar)),
+                    ),
+                    icon: const Icon(Icons.navigation, size: 18),
+                    label: const Text('Iniciar ruta'),
+                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 const _TituloSeccion('Datos del lugar'),

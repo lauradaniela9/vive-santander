@@ -98,7 +98,7 @@ router.get(
       distancia: "distancia_km ASC NULLS LAST, e.inicio ASC",
     };
     const ordenSql = ordenes[String(orden)] || ordenes.fecha;
-    const limite = Math.min(Math.max(Number(req.query.limite) || 60, 1), 100);
+    const limite = Math.min(Math.max(Number(req.query.limite) || 200, 1), 300);
 
     const { rows } = await query(
       `${SELECT_EVENTO.replace("FROM eventos e", `, ${distancia} FROM eventos e`)}

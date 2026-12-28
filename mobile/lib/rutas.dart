@@ -102,10 +102,18 @@ Future<List<Lugar>> buscarLugares(String consulta) async {
   return lugares;
 }
 
+typedef CalculadoraRuta = Future<Ruta> Function({
+  required LatLng origen,
+  required LatLng destino,
+  required String etiquetaOrigen,
+  required String destinoTexto,
+});
+
 Future<Ruta> calcularRuta({
   required LatLng origen,
   required LatLng destino,
   required String etiquetaOrigen,
+  String destinoTexto = 'el evento',
 }) async {
   final coordenadas = '${origen.longitude},${origen.latitude};${destino.longitude},${destino.latitude}';
   final uri = Uri.https('router.project-osrm.org', '/route/v1/driving/$coordenadas', {
@@ -120,27 +128,42 @@ Future<Ruta> calcularRuta({
     'El servicio de rutas no está disponible en este momento.',
     'El servicio de rutas devolvió una respuesta inesperada.',
   );
-  return rutaDesdeOsrm(datos, origen: origen, destino: destino, etiquetaOrigen: etiquetaOrigen);
+  return rutaDesdeOsrm(
+    datos,
+    origen: origen,
+    destino: destino,
+    etiquetaOrigen: etiquetaOrigen,
+    destinoTexto: destinoTexto,
+  );
 }
+
+Future<Ruta> calcularRutaConTexto({
+  required LatLng origen,
+  required LatLng destino,
+  required String etiquetaOrigen,
+  required String destinoTexto,
+}) =>
+    calcularRuta(origen: origen, destino: destino, etiquetaOrigen: etiquetaOrigen, destinoTexto: destinoTexto);
 
 Ruta rutaDesdeOsrm(
   dynamic datos, {
   required LatLng origen,
   required LatLng destino,
   required String etiquetaOrigen,
+  String destinoTexto = 'el evento',
 }) {
   if (datos is! Map || datos['code'] != 'Ok') {
-    throw RutaError('No se encontró una ruta por carretera hasta el evento.');
+    throw RutaError('No se encontró una ruta por carretera hasta $destinoTexto.');
   }
   final rutas = datos['routes'];
   if (rutas is! List || rutas.isEmpty || rutas.first is! Map) {
-    throw RutaError('No se encontró una ruta por carretera hasta el evento.');
+    throw RutaError('No se encontró una ruta por carretera hasta $destinoTexto.');
   }
   final primera = rutas.first as Map;
   final geometria = primera['geometry'];
   final coordenadas = geometria is Map ? geometria['coordinates'] : null;
   if (coordenadas is! List) {
-    throw RutaError('No se pudo dibujar el recorrido hasta el evento.');
+    throw RutaError('No se pudo dibujar el recorrido hasta $destinoTexto.');
   }
   final puntos = <LatLng>[];
   for (final par in coordenadas) {
@@ -151,7 +174,7 @@ Ruta rutaDesdeOsrm(
     puntos.add(LatLng(lat, lng));
   }
   if (puntos.length < 2) {
-    throw RutaError('No se pudo dibujar el recorrido hasta el evento.');
+    throw RutaError('No se pudo dibujar el recorrido hasta $destinoTexto.');
   }
   return Ruta(
     origen: origen,
