@@ -1,6 +1,6 @@
 -- Actualización: módulo de promoción turística (lugares turísticos de Santander)
 -- Se puede ejecutar varias veces sin perder datos existentes.
--- Contiene 89 sitios: un lugar real por cada uno de los 87 municipios de Santander (y tres fichas extra).
+-- Contiene 89 sitios: al menos un lugar real por cada uno de los 87 municipios de Santander (Barichara y Zapatoca tienen dos fichas cada uno).
 -- Los sitios, nombres y coordenadas provienen de fuentes públicas citadas (Wikipedia y OpenStreetMap).
 -- Si ya ejecutaste una versión anterior de este archivo, vuelve a ejecutarlo: solo agrega los lugares nuevos.
 
