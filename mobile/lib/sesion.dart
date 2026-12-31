@@ -74,7 +74,7 @@ class Sesion extends ChangeNotifier {
     return _favoritos.contains(eventoId);
   }
 
-  Future<void> entrar(String email, String password) async {
+  Future<void> entrar(String email, String password, {bool recordar = true}) async {
     final datos = await api.post('/auth/login', {'email': email, 'password': password});
     final persona = Usuario.desdeJson(Map<String, dynamic>.from(datos['usuario'] as Map));
     if (persona.esOrganizador) {
@@ -82,7 +82,7 @@ class Sesion extends ChangeNotifier {
         'Esta aplicación es para visitantes. Los organizadores gestionan sus eventos en la versión web.',
       );
     }
-    await _guardar(datos);
+    await _guardar(datos, recordar: recordar);
   }
 
   Future<void> registrar(Map<String, dynamic> datosUsuario) async {
@@ -90,11 +90,15 @@ class Sesion extends ChangeNotifier {
     await _guardar(datos);
   }
 
-  Future<void> _guardar(Map<String, dynamic> datos) async {
+  Future<void> _guardar(Map<String, dynamic> datos, {bool recordar = true}) async {
     _token = datos['token'] as String;
     usuario = Usuario.desdeJson(Map<String, dynamic>.from(datos['usuario'] as Map));
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('vive_santander_token', _token!);
+    if (recordar) {
+      await prefs.setString('vive_santander_token', _token!);
+    } else {
+      await prefs.remove('vive_santander_token');
+    }
     await cargarFavoritos();
     notifyListeners();
   }

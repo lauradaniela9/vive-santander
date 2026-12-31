@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'navegacion.dart';
+import 'pantallas/bienvenida.dart';
 import 'pantallas/cuenta.dart';
 import 'pantallas/explorar.dart';
 import 'pantallas/mapa.dart';
@@ -21,37 +22,45 @@ class AplicacionGuaneGo extends StatefulWidget {
 }
 
 class _AplicacionGuaneGoState extends State<AplicacionGuaneGo> {
+  bool _invitado = false;
+  bool _estabaAutenticado = false;
+
   @override
   void initState() {
     super.initState();
+    Sesion.instancia.addListener(_alCambiarSesion);
     Sesion.instancia.iniciar();
+  }
+
+  @override
+  void dispose() {
+    Sesion.instancia.removeListener(_alCambiarSesion);
+    super.dispose();
+  }
+
+  void _alCambiarSesion() {
+    final autenticado = Sesion.instancia.autenticado;
+    if (_estabaAutenticado && !autenticado) {
+      indiceTab.value = tabExplorar;
+      if (_invitado) setState(() => _invitado = false);
+    }
+    _estabaAutenticado = autenticado;
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'GuaneGo',
+      title: 'Vive Santander',
       debugShowCheckedModeBanner: false,
       theme: Tema.guaneGo(),
       home: AnimatedBuilder(
         animation: Sesion.instancia,
         builder: (context, _) {
           if (Sesion.instancia.cargando) {
-            return const Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.location_on, size: 56, color: terracota),
-                    SizedBox(height: 8),
-                    Text('GuaneGo',
-                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: teal, letterSpacing: -0.6)),
-                    SizedBox(height: 18),
-                    CircularProgressIndicator(),
-                  ],
-                ),
-              ),
-            );
+            return const _PantallaCarga();
+          }
+          if (!Sesion.instancia.autenticado && !_invitado) {
+            return PantallaBienvenida(onExplorarSinCuenta: () => setState(() => _invitado = true));
           }
           return const _Marco();
         },
@@ -98,31 +107,32 @@ class Tema {
         filled: true,
         fillColor: Colors.white,
         hintStyle: const TextStyle(color: grisSuave, fontWeight: FontWeight.w400),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: bordeCalido)),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: bordeCalido)),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 1.6)),
+            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: teal, width: 1.5)),
         isDense: true,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: terracota,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(50),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          minimumSize: const Size.fromHeight(54),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: teal,
-          backgroundColor: Colors.white,
-          side: const BorderSide(color: bordeCalido),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-          shape: const StadiumBorder(),
+          backgroundColor: Colors.white.withValues(alpha: .78),
+          side: const BorderSide(color: teal, width: 1.4),
+          minimumSize: const Size.fromHeight(54),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
@@ -163,6 +173,27 @@ class Tema {
         cursorColor: teal,
         selectionColor: durazno,
         selectionHandleColor: teal,
+      ),
+    );
+  }
+}
+
+class _PantallaCarga extends StatelessWidget {
+  const _PantallaCarga();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: crema,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.location_on_rounded, size: 90, color: terracota),
+            SizedBox(height: 16),
+            CircularProgressIndicator(color: teal),
+          ],
+        ),
       ),
     );
   }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-const teal = Color(0xFF0F5258);
-const tealClaro = Color(0xFF2B7A80);
-const terracota = Color(0xFFC83F11);
-const crema = Color(0xFFFFF6ED);
+const teal = Color(0xFF075B50);
+const tealClaro = Color(0xFF0A7A6B);
+const terracota = Color(0xFFF36B16);
+const crema = Color(0xFFFFF4DF);
 const durazno = Color(0xFFFCE3CF);
-const textoOscuro = Color(0xFF213038);
-const bordeCalido = Color(0xFFEEDCCB);
+const textoOscuro = Color(0xFF173C35);
+const bordeCalido = Color(0xFFEADCC7);
 const grisSuave = Color(0xFF7A8A8F);
 const grisTexto = Color(0xFF5B6B70);
 const arena = Color(0xFFFBEBDD);

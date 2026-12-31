@@ -20,7 +20,7 @@ class _BotonFavoritoState extends State<BotonFavorito> {
     if (_ocupado) return;
     final sesion = Sesion.instancia;
     if (!sesion.autenticado) {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PantallaEntrar()));
+      await mostrarAvisoInvitado(context);
       if (!mounted || !sesion.autenticado) return;
     }
     setState(() => _ocupado = true);

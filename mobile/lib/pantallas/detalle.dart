@@ -52,7 +52,7 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
   Future<void> _reservar() async {
     final sesion = Sesion.instancia;
     if (!sesion.autenticado) {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PantallaEntrar()));
+      await mostrarAvisoInvitado(context);
       if (!mounted || !sesion.autenticado) return;
     }
     setState(() => _reservando = true);

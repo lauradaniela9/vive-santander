@@ -4,8 +4,42 @@ import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
 
+Future<void> mostrarAvisoInvitado(BuildContext context) async {
+  final accion = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('\u00a1\u00danete a Vive Santander!'),
+      content: const Text('Crea tu cuenta o inicia sesi\u00f3n para disfrutar de todas las funcionalidades.'),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancelar'),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.of(ctx).pop('registro'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+          child: const Text('Registrarme'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop('login'),
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+          child: const Text('Iniciar sesi\u00f3n'),
+        ),
+      ],
+    ),
+  );
+  if (accion == null || !context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => PantallaEntrar(inicioRegistro: accion == 'registro')),
+  );
+}
+
 class PantallaEntrar extends StatefulWidget {
-  const PantallaEntrar({super.key});
+  const PantallaEntrar({super.key, this.inicioRegistro = false, this.iniciarEnRegistro = false});
+
+  final bool inicioRegistro;
+  final bool iniciarEnRegistro;
 
   @override
   State<PantallaEntrar> createState() => _PantallaEntrarState();
@@ -20,10 +54,15 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
   final _municipio = TextEditingController();
   final _emailR = TextEditingController();
   final _passwordR = TextEditingController();
+  final _passwordR2 = TextEditingController();
   final Set<String> _intereses = {};
   List<Categoria> _categorias = [];
   bool _registro = false;
   bool _enviando = false;
+  bool _recordarme = true;
+  bool _verPassword = false;
+  bool _verPasswordR = false;
+  bool _verPasswordR2 = false;
   bool _aceptaPrivacidad = false;
   bool _mayorEdad = false;
   String? _error;
@@ -31,6 +70,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
   @override
   void initState() {
     super.initState();
+    _registro = widget.inicioRegistro || widget.iniciarEnRegistro;
     _cargarCategorias();
   }
 
@@ -54,6 +94,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
     _municipio.dispose();
     _emailR.dispose();
     _passwordR.dispose();
+    _passwordR2.dispose();
     super.dispose();
   }
 
@@ -64,7 +105,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
       _error = null;
     });
     try {
-      await Sesion.instancia.entrar(_email.text.trim(), _password.text);
+      await Sesion.instancia.entrar(_email.text.trim(), _password.text, recordar: _recordarme);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       setState(() => _error = e.toString());
@@ -76,7 +117,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
   Future<void> _registrar() async {
     if (!_formRegistro.currentState!.validate()) return;
     if (!_aceptaPrivacidad) {
-      setState(() => _error = 'Debes aceptar el aviso de privacidad.');
+      setState(() => _error = 'Debes aceptar los t\u00e9rminos y el aviso de privacidad.');
       return;
     }
     if (!_mayorEdad) {
@@ -137,24 +178,25 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
                     const SizedBox(height: 18),
                     _marca(),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Descubre los eventos de Santander',
-                      style: TextStyle(
-                          fontSize: 28, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.15, letterSpacing: -0.6),
+                    Text(
+                      _registro ? 'Crea tu cuenta' : 'Bienvenido de nuevo',
+                      style: const TextStyle(
+                          fontSize: 30, fontWeight: FontWeight.w800, color: textoOscuro, height: 1.15, letterSpacing: -0.6),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       _registro
-                          ? 'Crea tu cuenta y encuentra planes cerca de ti.'
-                          : 'Ingresa y encuentra planes cerca de ti.',
+                          ? 'Reg\u00edstrate para descubrir Santander a tu manera.'
+                          : 'Inicia sesi\u00f3n para descubrir Santander.',
                       style: const TextStyle(fontSize: 14.5, color: grisTexto, height: 1.45),
                     ),
                     const SizedBox(height: 18),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        _pestana('Entrar', !_registro, () => _cambiarModo(false)),
-                        const SizedBox(width: 8),
-                        _pestana('Crear cuenta', _registro, () => _cambiarModo(true)),
+                        _pestana('Iniciar sesi\u00f3n', !_registro, () => _cambiarModo(false)),
+                        _pestana('Registrarse', _registro, () => _cambiarModo(true)),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -166,8 +208,10 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
                     const SizedBox(height: 16),
                     _avisoVisitantes(),
                     if (!_registro) ...[
-                      const SizedBox(height: 20),
-                      const Text('Cuenta de demostración',
+                      const SizedBox(height: 18),
+                      _cambioModo(),
+                      const SizedBox(height: 10),
+                      const Text('Cuenta de demostraci\u00f3n',
                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: teal)),
                       const SizedBox(height: 8),
                       Wrap(
@@ -180,6 +224,9 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
                           ),
                         ],
                       ),
+                    ] else ...[
+                      const SizedBox(height: 10),
+                      _cambioModo(),
                     ],
                   ],
                 ),
@@ -191,7 +238,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
                 onPressed: _enviando ? null : (_registro ? _registrar : _entrar),
                 child: _enviando
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(_registro ? 'Crear mi cuenta' : 'Entrar'),
+                    : Text(_registro ? 'Crear mi cuenta' : 'Iniciar sesi\u00f3n'),
               ),
             ),
           ],
@@ -253,6 +300,24 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
     );
   }
 
+  Widget _cambioModo() {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          _registro ? '\u00bfYa tienes una cuenta?' : '\u00bfNo tienes una cuenta?',
+          style: const TextStyle(fontSize: 13.5, color: grisTexto),
+        ),
+        TextButton(
+          key: const ValueKey('entrar-cambiar-modo'),
+          onPressed: _enviando ? null : () => _cambiarModo(!_registro),
+          child: Text(_registro ? 'Inicia sesi\u00f3n' : 'Reg\u00edstrate'),
+        ),
+      ],
+    );
+  }
+
   Widget _campo({
     required TextEditingController controller,
     required String etiqueta,
@@ -261,6 +326,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
     bool oculto = false,
     Iterable<String>? autofill,
     String? Function(String?)? validator,
+    Widget? sufijo,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +340,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
           autofillHints: autofill,
           validator: validator,
           style: const TextStyle(fontSize: 15, color: textoOscuro),
-          decoration: InputDecoration(hintText: pista),
+          decoration: InputDecoration(hintText: pista, suffixIcon: sufijo),
         ),
       ],
     );
@@ -346,7 +412,7 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Esta aplicación es para visitantes. Si organizas eventos, gestiona tu agenda en la versión web de Vive Santander.',
+              'Esta aplicaci\u00f3n es para visitantes. Si organizas eventos, gestiona tu agenda en la versi\u00f3n web de Vive Santander.',
               style: TextStyle(fontSize: 12.5, color: teal, height: 1.4),
             ),
           ),
@@ -363,20 +429,45 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
         children: [
           _campo(
             controller: _email,
-            etiqueta: 'Correo electrónico',
+            etiqueta: 'Correo electr\u00f3nico',
             pista: 'tucorreo@ejemplo.com',
             tipo: TextInputType.emailAddress,
             autofill: const [AutofillHints.email],
-            validator: (v) => v == null || !v.contains('@') ? 'Escribe un correo válido' : null,
+            validator: (v) => v == null || !v.contains('@') ? 'Escribe un correo v\u00e1lido' : null,
           ),
           const SizedBox(height: 14),
           _campo(
             controller: _password,
-            etiqueta: 'Contraseña',
-            pista: 'Tu contraseña',
-            oculto: true,
+            etiqueta: 'Contrase\u00f1a',
+            pista: 'Tu contrase\u00f1a',
+            oculto: !_verPassword,
             autofill: const [AutofillHints.password],
-            validator: (v) => v == null || v.length < 6 ? 'Mínimo 6 caracteres' : null,
+            validator: (v) => v == null || v.length < 6 ? 'M\u00ednimo 6 caracteres' : null,
+            sufijo: IconButton(
+              onPressed: () => setState(() => _verPassword = !_verPassword),
+              icon: Icon(_verPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: grisTexto),
+              tooltip: _verPassword ? 'Ocultar contrase\u00f1a' : 'Mostrar contrase\u00f1a',
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _casilla(
+                valor: _recordarme,
+                alCambiar: _enviando ? null : (v) => setState(() => _recordarme = v),
+                texto: 'Recordarme',
+              ),
+              TextButton(
+                onPressed: _enviando
+                    ? null
+                    : () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Por ahora, contacta al soporte para recuperar tu contrase\u00f1a.')),
+                        ),
+                child: const Text('\u00bfOlvidaste tu contrase\u00f1a?'),
+              ),
+            ],
           ),
         ],
       ),
@@ -392,27 +483,50 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
           _campo(
             controller: _nombre,
             etiqueta: 'Nombre completo',
-            pista: '¿Cómo te llamas?',
+            pista: '\u00bfC\u00f3mo te llamas?',
             autofill: const [AutofillHints.name],
             validator: (v) => v == null || v.trim().length < 3 ? 'Escribe tu nombre' : null,
           ),
           const SizedBox(height: 14),
           _campo(
             controller: _emailR,
-            etiqueta: 'Correo electrónico',
+            etiqueta: 'Correo electr\u00f3nico',
             pista: 'tucorreo@ejemplo.com',
             tipo: TextInputType.emailAddress,
             autofill: const [AutofillHints.email],
-            validator: (v) => v == null || !v.contains('@') ? 'Escribe un correo válido' : null,
+            validator: (v) => v == null || !v.contains('@') ? 'Escribe un correo v\u00e1lido' : null,
           ),
           const SizedBox(height: 14),
           _campo(
             controller: _passwordR,
-            etiqueta: 'Contraseña',
-            pista: 'Mínimo 8 caracteres',
-            oculto: true,
+            etiqueta: 'Contrase\u00f1a',
+            pista: 'M\u00ednimo 8 caracteres',
+            oculto: !_verPasswordR,
             autofill: const [AutofillHints.newPassword],
-            validator: (v) => v == null || v.length < 8 ? 'Mínimo 8 caracteres' : null,
+            validator: (v) => v == null || v.length < 8 ? 'M\u00ednimo 8 caracteres' : null,
+            sufijo: IconButton(
+              onPressed: () => setState(() => _verPasswordR = !_verPasswordR),
+              icon: Icon(_verPasswordR ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: grisTexto),
+              tooltip: _verPasswordR ? 'Ocultar contrase\u00f1a' : 'Mostrar contrase\u00f1a',
+            ),
+          ),
+          const SizedBox(height: 14),
+          _campo(
+            controller: _passwordR2,
+            etiqueta: 'Confirmar contrase\u00f1a',
+            pista: 'Repite tu contrase\u00f1a',
+            oculto: !_verPasswordR2,
+            autofill: const [AutofillHints.newPassword],
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Confirma tu contrase\u00f1a';
+              if (v != _passwordR.text) return 'Las contrase\u00f1as no coinciden';
+              return null;
+            },
+            sufijo: IconButton(
+              onPressed: () => setState(() => _verPasswordR2 = !_verPasswordR2),
+              icon: Icon(_verPasswordR2 ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: grisTexto),
+              tooltip: _verPasswordR2 ? 'Ocultar contrase\u00f1a' : 'Mostrar contrase\u00f1a',
+            ),
           ),
           const SizedBox(height: 14),
           _campo(
@@ -422,7 +536,11 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
           ),
           if (_categorias.isNotEmpty) ...[
             const SizedBox(height: 18),
-            const Text('¿Qué te interesa?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textoOscuro)),
+            const Text('\u00bfQu\u00e9 te interesa?',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textoOscuro)),
+            const SizedBox(height: 4),
+            const Text('Elige tus intereses para personalizar tus recomendaciones.',
+                style: TextStyle(fontSize: 12.5, color: grisTexto)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -447,17 +565,17 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
               }).toList(),
             ),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _casilla(
             valor: _aceptaPrivacidad,
             alCambiar: _enviando ? null : (v) => setState(() => _aceptaPrivacidad = v),
             texto:
-                'Acepto el aviso de privacidad: mis datos se usan para gestionar mi cuenta, mis reservas y recomendaciones (Ley 1581 de 2012).',
+                'Acepto los t\u00e9rminos y condiciones y el aviso de privacidad (Ley 1581 de 2012) para gestionar mi cuenta, reservas y recomendaciones.',
           ),
           _casilla(
             valor: _mayorEdad,
             alCambiar: _enviando ? null : (v) => setState(() => _mayorEdad = v),
-            texto: 'Confirmo que soy mayor de 18 años.',
+            texto: 'Confirmo que soy mayor de 18 a\u00f1os.',
           ),
         ],
       ),
