@@ -11,9 +11,9 @@ void main() {
     expect(precioCOP(35000.4), r'$ 35.000');
   });
 
-  test('fechaLarga usa días y meses en español', () {
+  test('fechaLarga usa d\u00edas y meses en espa\u00f1ol', () {
     final fecha = DateTime(2026, 12, 12, 17, 0);
-    expect(fechaLarga(fecha), 'Sábado, 12 de diciembre · 5:00 p. m.');
+    expect(fechaLarga(fecha), 'S\u00e1bado, 12 de diciembre \u00b7 5:00 p. m.');
     expect(fechaCorta(fecha), '12 DIC');
   });
 
@@ -53,24 +53,30 @@ void main() {
   testWidgets('la entrada de la app es solo para visitantes', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PantallaEntrar()));
 
-    expect(find.text('Cuenta de demostración'), findsOneWidget);
+    expect(find.text('Cuenta de demostraci\u00f3n'), findsOneWidget);
     expect(find.widgetWithText(ActionChip, 'Visitante'), findsOneWidget);
     expect(find.text('Organizador'), findsNothing);
     expect(
       find.text(
-        'Esta aplicación es para visitantes. Si organizas eventos, gestiona tu agenda en la versión web de Vive Santander.',
+        'Esta aplicaci\u00f3n es para visitantes. Si organizas eventos, gestiona tu agenda en la versi\u00f3n web de Vive Santander.',
       ),
       findsOneWidget,
     );
   });
 
-  testWidgets('el registro pide privacidad y mayoría de edad', (tester) async {
+  testWidgets('el registro pide privacidad y mayor\u00eda de edad', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PantallaEntrar()));
-    await tester.tap(find.text('Crear cuenta'));
+
+    expect(find.text('Bienvenido de nuevo'), findsOneWidget);
+    expect(find.text('Inicia sesi\u00f3n para descubrir Santander.'), findsOneWidget);
+    expect(find.text('Recordarme'), findsOneWidget);
+
+    await tester.tap(find.text('Registrarse'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Acepto el aviso de privacidad'), findsOneWidget);
-    expect(find.text('Confirmo que soy mayor de 18 años.'), findsOneWidget);
+    expect(find.text('Crea tu cuenta'), findsWidgets);
+    expect(find.textContaining('Acepto los t\u00e9rminos y condiciones'), findsOneWidget);
+    expect(find.text('Confirmo que soy mayor de 18 a\u00f1os.'), findsOneWidget);
     expect(find.text('Crear mi cuenta'), findsOneWidget);
   });
 }
