@@ -53,8 +53,7 @@ void main() {
   testWidgets('la entrada de la app es solo para visitantes', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PantallaEntrar()));
 
-    expect(find.text('Cuenta de demostraci\u00f3n'), findsOneWidget);
-    expect(find.widgetWithText(ActionChip, 'Visitante'), findsOneWidget);
+    expect(find.text('Entrar como visitante (demo)'), findsOneWidget);
     expect(find.text('Organizador'), findsNothing);
     expect(
       find.text(
@@ -65,13 +64,18 @@ void main() {
   });
 
   testWidgets('el registro pide privacidad y mayor\u00eda de edad', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(const MaterialApp(home: PantallaEntrar()));
 
     expect(find.text('Bienvenido de nuevo'), findsOneWidget);
     expect(find.text('Inicia sesi\u00f3n para descubrir Santander.'), findsOneWidget);
     expect(find.text('Recordarme'), findsOneWidget);
 
-    await tester.tap(find.text('Registrarse'));
+    await tester.ensureVisible(find.byKey(const ValueKey('entrar-cambiar-modo')));
+    await tester.tap(find.byKey(const ValueKey('entrar-cambiar-modo')));
     await tester.pumpAndSettle();
 
     expect(find.text('Crea tu cuenta'), findsWidgets);
