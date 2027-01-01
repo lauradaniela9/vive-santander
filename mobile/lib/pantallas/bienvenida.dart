@@ -19,7 +19,8 @@ class PantallaBienvenida extends StatelessWidget {
     final ancho = MediaQuery.sizeOf(context).width;
     final alto = MediaQuery.sizeOf(context).height;
     // La imagen trae el dise?o completo; los botones van en el espacio inferior.
-    final bottomPad = (alto * 0.07).clamp(24.0, 56.0);
+    // Subidos para que "Explorar como invitado" no quede sobre el paisaje.
+    final bottomPad = (alto * 0.18).clamp(120.0, 190.0);
     final horizontalPad = (ancho * 0.08).clamp(24.0, 40.0);
 
     return Scaffold(
