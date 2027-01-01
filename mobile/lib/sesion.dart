@@ -85,6 +85,26 @@ class Sesion extends ChangeNotifier {
     await _guardar(datos, recordar: recordar);
   }
 
+  Future<void> entrarConGoogle({
+    required String idToken,
+    bool recordar = true,
+    bool aceptaPrivacidad = false,
+    bool mayorEdad = false,
+  }) async {
+    final datos = await api.post('/auth/google', {
+      'idToken': idToken,
+      'acepta_privacidad': aceptaPrivacidad,
+      'mayor_edad': mayorEdad,
+    });
+    final persona = Usuario.desdeJson(Map<String, dynamic>.from(datos['usuario'] as Map));
+    if (persona.esOrganizador) {
+      throw ApiError(
+        'Esta aplicación es para visitantes. Los organizadores gestionan sus eventos en la versión web.',
+      );
+    }
+    await _guardar(datos, recordar: recordar);
+  }
+
   Future<void> registrar(Map<String, dynamic> datosUsuario) async {
     final datos = await api.post('/auth/registro', {...datosUsuario, 'rol': 'visitante'});
     await _guardar(datos);

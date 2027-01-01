@@ -14,7 +14,7 @@ CREATE TABLE usuarios (
     id            serial PRIMARY KEY,
     nombre        text NOT NULL,
     email         text NOT NULL,
-    password_hash text NOT NULL,
+    password_hash text,
     rol           text NOT NULL CHECK (rol IN ('visitante', 'organizador')),
     municipio     text,
     preferencias  text[] NOT NULL DEFAULT '{}',

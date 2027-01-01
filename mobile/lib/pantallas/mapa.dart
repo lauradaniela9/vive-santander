@@ -366,7 +366,7 @@ class _PantallaMapaState extends State<PantallaMapa> {
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'co.edu.uts.vive_santander_movil',
+                  userAgentPackageName: 'co.edu.uts.guanego_movil',
                 ),
                 if (_ubicacion != null)
                   MarkerLayer(markers: [

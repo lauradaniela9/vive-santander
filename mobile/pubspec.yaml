@@ -40,6 +40,7 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.2.0
+  google_sign_in: ^6.2.2
 
 dev_dependencies:
   flutter_test:

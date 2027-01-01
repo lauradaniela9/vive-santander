@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "co.edu.uts.vive_santander_movil"
+    namespace = "co.edu.uts.guanego_movil"
     compileSdk = flutter.compileSdkVersion
     // Sin código nativo propio: evita descargar el NDK (~2.5 GB) en un disco lleno.
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "co.edu.uts.vive_santander_movil"
+        applicationId = "co.edu.uts.guanego_movil"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

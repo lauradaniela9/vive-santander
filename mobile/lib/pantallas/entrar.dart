@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../api.dart';
 import '../sesion.dart';
 import '../util.dart';
+
+const _googleWebClientId =
+    String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: '1070489616714-316djc3q02vs8307eotgucp4ibc6q7g4.apps.googleusercontent.com');
 
 Future<void> mostrarAvisoInvitado(BuildContext context) async {
   final accion = await showDialog<String>(
@@ -160,6 +164,89 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
       _registro = registro;
       _error = null;
     });
+  }
+
+  Future<bool> _confirmarConsentimientoGoogle(String nombre) async {
+    var acepta = false;
+    var mayor = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Completa tu registro'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Hola $nombre. Para crear tu cuenta con Google necesitamos tu confirmaci?n:'),
+              const SizedBox(height: 10),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: acepta,
+                onChanged: (v) => setLocal(() => acepta = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Acepto la pol?tica de privacidad y el tratamiento de datos.'),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: mayor,
+                onChanged: (v) => setLocal(() => mayor = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Confirmo que soy mayor de 18 a?os.'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: (acepta && mayor) ? () => Navigator.pop(ctx, true) : null,
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _entrarConGoogle() async {
+    setState(() {
+      _enviando = true;
+      _error = null;
+    });
+    final google = GoogleSignIn(serverClientId: _googleWebClientId);
+    try {
+      final cuenta = await google.signIn();
+      if (cuenta == null) return; // cancelado
+      final auth = await cuenta.authentication;
+      final idToken = auth.idToken;
+      if (idToken == null) {
+        throw ApiError('Google no devolvi? un token de inicio de sesi?n. Verifica la configuraci?n.');
+      }
+      try {
+        await Sesion.instancia.entrarConGoogle(idToken: idToken, recordar: _recordarme);
+      } on ApiError catch (e) {
+        if (e.estado == 412) {
+          final nombre = cuenta.displayName ?? cuenta.email;
+          final ok = await _confirmarConsentimientoGoogle(nombre);
+          if (!ok) return;
+          await Sesion.instancia.entrarConGoogle(
+            idToken: idToken,
+            recordar: _recordarme,
+            aceptaPrivacidad: true,
+            mayorEdad: true,
+          );
+        } else {
+          rethrow;
+        }
+      }
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      await google.signOut().catchError((_) => null);
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
   }
 
   @override
@@ -401,6 +488,44 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
     );
   }
 
+  Widget _botonGoogle() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: const [
+            Expanded(child: Divider(color: bordeCalido)),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Text('o contin?a con', style: TextStyle(color: grisTexto, fontSize: 12.5)),
+            ),
+            Expanded(child: Divider(color: bordeCalido)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton(
+          key: const ValueKey('entrar-google'),
+          onPressed: _enviando ? null : _entrarConGoogle,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            backgroundColor: Colors.white,
+            foregroundColor: textoOscuro,
+            side: const BorderSide(color: bordeCalido, width: 1.4),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              _IconoGoogle(),
+              SizedBox(width: 10),
+              Text('Continuar con Google', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _avisoVisitantes() {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -469,6 +594,8 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          _botonGoogle(),
         ],
       ),
     );
@@ -577,7 +704,35 @@ class _PantallaEntrarState extends State<PantallaEntrar> {
             alCambiar: _enviando ? null : (v) => setState(() => _mayorEdad = v),
             texto: 'Confirmo que soy mayor de 18 a\u00f1os.',
           ),
+          const SizedBox(height: 18),
+          _botonGoogle(),
         ],
+      ),
+    );
+  }
+}
+
+class _IconoGoogle extends StatelessWidget {
+  const _IconoGoogle();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: const Text(
+        'G',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF4285F4),
+          height: 1,
+        ),
       ),
     );
   }
