@@ -19,10 +19,10 @@ void main() {
 
     expect(find.byKey(const ValueKey('bienvenida-iniciar-sesion')), findsOneWidget);
     expect(find.text('REGISTRARSE'), findsOneWidget);
-    expect(find.text('EXPLORAR COMO INVITADO'), findsOneWidget);
+    expect(find.text('Explorar como invitado'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('EXPLORAR COMO INVITADO'));
+    await tester.tap(find.text('Explorar como invitado'));
     expect(invitado, isTrue);
 
     await tester.tap(find.text('REGISTRARSE'));
@@ -51,7 +51,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byKey(const ValueKey('bienvenida-iniciar-sesion')), findsOneWidget);
-    expect(find.text('EXPLORAR COMO INVITADO'), findsOneWidget);
+    expect(find.text('Explorar como invitado'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
 }
