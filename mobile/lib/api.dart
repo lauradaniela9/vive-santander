@@ -251,6 +251,7 @@ class LugarTuristico {
   final double lat;
   final double lng;
   final String? imagenUrl;
+  final String direccion;
   final String fuente;
   final String fuenteUrl;
   final bool activo;
@@ -265,6 +266,7 @@ class LugarTuristico {
     required this.lat,
     required this.lng,
     required this.imagenUrl,
+    required this.direccion,
     required this.fuente,
     required this.fuenteUrl,
     required this.activo,
@@ -280,6 +282,7 @@ class LugarTuristico {
         lat: (j['lat'] as num).toDouble(),
         lng: (j['lng'] as num).toDouble(),
         imagenUrl: j['imagen_url'] as String?,
+        direccion: (j['direccion'] ?? '') as String,
         fuente: (j['fuente'] ?? '') as String,
         fuenteUrl: (j['fuente_url'] ?? '') as String,
         activo: (j['activo'] ?? true) as bool,

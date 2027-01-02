@@ -8,7 +8,7 @@ const router = Router();
 
 const SELECT_LUGAR = `
   SELECT l.id, l.nombre, l.descripcion, l.municipio, l.tematica,
-         l.lat, l.lng, l.imagen_url, l.fuente, l.fuente_url, l.activo, l.creado_en
+         l.lat, l.lng, l.imagen_url, l.direccion, l.fuente, l.fuente_url, l.activo, l.creado_en
   FROM lugares_turisticos l
 `;
 
@@ -22,6 +22,7 @@ function serializar(fila) {
     lat: Number(fila.lat),
     lng: Number(fila.lng),
     imagen_url: fila.imagen_url,
+    direccion: fila.direccion || "",
     fuente: fila.fuente,
     fuente_url: fila.fuente_url,
     activo: fila.activo,

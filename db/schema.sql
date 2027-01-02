@@ -96,6 +96,7 @@ CREATE TABLE lugares_turisticos (
     geog        geography(Point, 4326) GENERATED ALWAYS AS
                 (st_setsrid(st_makepoint(lng, lat), 4326)::geography) STORED,
     imagen_url  text,
+    direccion   text,
     fuente      text NOT NULL,
     fuente_url  text NOT NULL,
     activo      boolean NOT NULL DEFAULT true,

@@ -56,6 +56,22 @@ class PantallaLugar extends StatelessWidget {
                 ],
                 const SizedBox(height: 12),
                 Text(lugar.descripcion, style: const TextStyle(fontSize: 14.5, height: 1.55, color: textoOscuro)),
+                if (lugar.direccion.trim().isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.location_on_outlined, size: 18, color: teal),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          lugar.direccion,
+                          style: const TextStyle(fontSize: 14, height: 1.45, color: textoOscuro),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 24),
                 const _TituloSeccion('Ubicación'),
                 const SizedBox(height: 10),
